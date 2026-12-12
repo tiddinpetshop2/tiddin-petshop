@@ -266,13 +266,57 @@ ${order.fulfillment === "delivery" &&
   ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
 </small>
 <p>
-  <button onclick="viewOrder('${order.id}')">
-    ดูรายละเอียดสินค้า
-  </button>
+
+<button onclick="viewOrder('${order.id}')">
+  ดูรายละเอียดสินค้า
+</button>
+
+${order.fulfillment === "delivery" && order.status !== "delivered"
+  ? `<button onclick="markAsDelivered('${order.id}')">
+       🚚 จัดส่งแล้ว
+     </button>`
+  : order.status === "delivered"
+    ? `<div style="color:green;font-weight:bold;">
+         ✓ จัดส่งสำเร็จแล้ว
+         <br>
+         ${order.delivered_at
+           ? new Date(order.delivered_at).toLocaleString("th-TH")
+           : ""}
+       </div>`
+    : ""}
+
 </p>
 </div>
 </div>
 `).join("");
+}
+
+async function markAsDelivered(orderId){
+  const confirmed = confirm("ยืนยันว่าออเดอร์นี้จัดส่งสำเร็จแล้วใช่ไหม?");
+  if(!confirmed) return;
+
+  const {data, error} = await db
+    .from("orders")
+    .update({
+      status: "delivered",
+      delivered_at: new Date().toISOString()
+    })
+    .eq("id", orderId)
+    .neq("status", "delivered")
+    .select();
+
+  if(error){
+    alert("เปลี่ยนสถานะไม่สำเร็จ: " + error.message);
+    return;
+  }
+
+  if(!data || data.length === 0){
+    alert("ออเดอร์นี้จัดส่งสำเร็จไปแล้ว");
+    return;
+  }
+
+  alert("บันทึกสถานะจัดส่งสำเร็จแล้ว 🐾");
+  loadOrders();
 }
 
 
