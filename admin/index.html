@@ -121,6 +121,12 @@ async function checkAdmin(){
   if(!session){showLogin();return}
   const {data,error}=await db.from("admins")
     .select("user_id").eq("user_id",session.user.id).maybeSingle();
+  console.log("ADMIN CHECK:", {
+  email: session.user.email,
+  userId: session.user.id,
+  data,
+  error
+});
 
   if(error || !data){
     await db.auth.signOut();
