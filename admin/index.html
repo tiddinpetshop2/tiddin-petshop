@@ -268,6 +268,7 @@ ${order.fulfillment === "delivery" &&
 `).join("");
 }
 
+
 async function viewOrder(orderId){
   const {data, error} = await db
     .from("order_items")
@@ -284,19 +285,58 @@ async function viewOrder(orderId){
     return;
   }
 
-  const details = data.map(item =>
-    item.product_name +
-    "\nจำนวน " + item.quantity + " ชิ้น" +
-    "\nราคา " + Number(item.unit_price).toLocaleString("th-TH") +
-    " บาท" +
-    "\nรวม " + Number(item.subtotal).toLocaleString("th-TH") +
-    " บาท"
-  ).join("\n\n");
+  const productIds = data.map(item => item.product_id).filter(Boolean);
 
-  alert("🛍️ รายการสินค้า\n\n" + details);
+  const {data: productsData, error: productsError} = await db
+    .from("products")
+    .select("id, image_url")
+    .in("id", productIds);
+
+  if(productsError){
+    alert("โหลดรูปสินค้าไม่สำเร็จ: " + productsError.message);
+    return;
+  }
+
+  const productImages = {};
+  (productsData || []).forEach(product => {
+    productImages[product.id] = product.image_url;
+  });
+
+  const details = data.map(item => {
+    const img = productImages[item.product_id];
+
+    return `
+      <div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;">
+        ${img
+          ? `<img src="${safe(img)}" style="width:85px;height:85px;object-fit:cover;border-radius:12px;">`
+          : `<div style="width:85px;height:85px;background:#eee;border-radius:12px;display:grid;place-items:center;">🐾</div>`
+        }
+        <div>
+          <strong>${safe(item.product_name)}</strong>
+          <div>จำนวน ${Number(item.quantity)} ชิ้น</div>
+          <div>ชิ้นละ ${Number(item.unit_price).toLocaleString("th-TH")} บาท</div>
+          <strong>รวม ${Number(item.subtotal).toLocaleString("th-TH")} บาท</strong>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const oldModal = document.getElementById("orderDetailModal");
+  if(oldModal) oldModal.remove();
+
+  document.body.insertAdjacentHTML("beforeend", `
+    <div id="orderDetailModal" style="position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px;">
+      <div style="background:white;padding:20px;border-radius:16px;width:100%;max-width:500px;max-height:85vh;overflow:auto;">
+        <h2>🛍️ รายละเอียดสินค้า</h2>
+        ${details}
+        <button onclick="document.getElementById('orderDetailModal').remove()" style="margin-top:15px;padding:10px 20px;border:0;border-radius:10px;cursor:pointer;">
+          ปิด
+        </button>
+      </div>
+    </div>
+  `);
 }
 
-  
   
 async function saveImage(file){
   if(!file)return null;
