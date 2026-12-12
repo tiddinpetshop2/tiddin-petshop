@@ -171,44 +171,48 @@ async function logout(){
 }
 
 
-async function loadOrders(){
-  const list = document.getElementById("orderList");
-  list.textContent = "กำลังโหลดออเดอร์...";
+
+async function loadProducts(){
+  const list = document.getElementById("productList");
+  list.textContent = "กำลังโหลดสินค้า...";
 
   const {data, error} = await db
-    .from("orders")
+    .from("products")
     .select("*")
     .order("created_at", {ascending:false});
 
   if(error){
-    list.textContent = "โหลดออเดอร์ไม่สำเร็จ: " + error.message;
+    list.textContent = "โหลดสินค้าไม่สำเร็จ: " + error.message;
     return;
   }
 
-  if(!data || data.length === 0){
-    list.textContent = "ยังไม่มีคำสั่งซื้อ 🐾";
+  products = data || [];
+
+  if(!products.length){
+    list.textContent = "ยังไม่มีสินค้า";
     return;
   }
 
-  list.innerHTML = data.map(order => `
+  list.innerHTML = products.map(p => `
     <div class="item">
+      ${p.image_url
+        ? `<img src="${safe(p.image_url)}" alt="">`
+        : `<div style="font-size:35px">${safe(p.emoji||"🐾")}</div>`}
       <div class="item-info">
-        <strong>${safe(order.order_code || "ไม่มีเลขออเดอร์")}</strong>
-        <div>ลูกค้า: ${safe(order.customer_name)}</div>
-        <div>โทร: ${safe(order.phone)}</div>
-        <div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
-        <small>
-          ${safe(order.fulfillment)} |
-          ${safe(order.status || "รอดำเนินการ")} |
-          ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
-        </small>
+        <strong>${safe(p.name)}</strong>
+        <div>${Number(p.price).toLocaleString("th-TH")} บาท</div>
+        <small>สต็อก ${p.stock} | ${p.active?"เปิดขาย":"ปิดขาย"}</small>
+      </div>
+      <div>
+        <button onclick="editProduct('${p.id}')">แก้ไข</button>
+        <button class="danger" onclick="toggleProduct('${p.id}',${!p.active})">
+          ${p.active?"ปิดขาย":"เปิดขาย"}
+        </button>
       </div>
     </div>
   `).join("");
 }
 
-
-async function saveImage(file){
   if(!file)return null;
   if(file.size>5*1024*1024)throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
   if(!["image/jpeg","image/png","image/webp"].includes(file.type))
