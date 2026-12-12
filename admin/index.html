@@ -239,21 +239,33 @@ async function loadOrders(){
       <div class="item-info">
         <strong>${safe(order.order_code || "ไม่มีเลขออเดอร์")}</strong>
         <div>ลูกค้า: ${safe(order.customer_name)}</div>
-        <div>โทร: ${safe(order.phone)}</div>
-        <div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
-        <small>
-          ${safe(order.fulfillment)} |
-          ${safe(order.status || "รอดำเนินการ")} |
-          ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
-        </small>
-        <p>
-          <button onclick="viewOrder('${order.id}')">
-            ดูรายละเอียดสินค้า
-          </button>
-        </p>
-      </div>
-    </div>
-  `).join("");
+       <div>โทร: ${safe(order.phone)}</div>
+<div>ที่อยู่จัดส่ง: ${safe(order.address || "ไม่มีข้อมูล")}</div>
+
+${order.fulfillment === "delivery" &&
+  order.delivery_latitude != null &&
+  order.delivery_longitude != null
+  ? `<div>
+      📍 <a href="https://www.google.com/maps?q=${encodeURIComponent(order.delivery_latitude)},${encodeURIComponent(order.delivery_longitude)}" target="_blank" rel="noopener">
+        เปิดตำแหน่งจัดส่งใน Google Maps
+      </a>
+    </div>`
+  : ""}
+
+<div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
+<small>
+  ${safe(order.fulfillment)} |
+  ${safe(order.status || "รอดำเนินการ")} |
+  ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
+</small>
+<p>
+  <button onclick="viewOrder('${order.id}')">
+    ดูรายละเอียดสินค้า
+  </button>
+</p>
+</div>
+</div>
+`).join("");
 }
 
 async function viewOrder(orderId){
