@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TIDDIN PETSHOP | ร้านของคนรักสัตว์</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #fffdf5;
+      color: #34445c;
+    }
+    header {
+      background: #dff2ff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo { font-size: 23px; font-weight: bold; color: #2679b9; }
+    nav a {
+      color: #34445c;
+      text-decoration: none;
+      margin-left: 14px;
+      font-size: 14px;
+    }
+    .hero {
+      text-align: center;
+      padding: 55px 20px;
+      background: #fff0b8;
+    }
+    .hero h1 { font-size: 34px; margin: 0 0 12px; }
+    .hero p { margin: 0 0 22px; }
+    .button {
+      display: inline-block;
+      background: #318ac7;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 25px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    section { padding: 35px 20px; max-width: 1050px; margin: auto; }
+    h2 { text-align: center; color: #2679b9; }
+    .intro { text-align: center; line-height: 1.8; }
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .product {
+      background: white;
+      border: 1px solid #e8edf2;
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+    }
+    .product .emoji { font-size: 48px; }
+    .product p { color: #718096; font-size: 14px; }
+    .empty {
+      text-align: center;
+      background: white;
+      border-radius: 16px;
+      padding: 30px 15px;
+      color: #718096;
+    }
+    .contact {
+      background: #e6f5ff;
+      text-align: center;
+      border-radius: 18px;
+      padding: 30px 15px;
+    }
+    .contact a { margin: 6px; }
+    footer {
+      background: #dff2ff;
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+    }
+    #cart {
+      position: fixed;
+      right: 15px;
+      bottom: 15px;
+      background: #318ac7;
+      color: white;
+      border: 0;
+      border-radius: 30px;
+      padding: 14px 20px;
+      cursor: pointer;
+      box-shadow: 0 3px 12px #0002;
+    }
+    @media(max-width: 500px) {
+      .hero h1 { font-size: 27px; }
+      nav a { margin-left: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🐾 TIDDIN PETSHOP</div>
+  <nav>
+    <a href="#home">หน้าแรก</a>
+    <a href="#products">สินค้า</a>
+    <a href="#contact">ติดต่อเรา</a>
+  </nav>
+</header>
+
+<div class="hero" id="home">
+  <h1>ยินดีต้อนรับสู่ TIDDIN PETSHOP 🐶🐱</h1>
+  <p>ร้านของคนรักสัตว์ คัดสรรของดี ๆ เพื่อเพื่อนตัวโปรดของคุณ</p>
+  <a class="button" href="#products">เลือกชมสินค้า</a>
+</div>
+
+<section>
+  <h2>💛 เกี่ยวกับร้านของเรา</h2>
+  <p class="intro">
+    TIDDIN PETSHOP ร้านเล็ก ๆ สำหรับคนรักสัตว์<br>
+    เราอยากให้ทุกตัวได้รับสิ่งดี ๆ ในทุกวัน
+  </p>
+</section>
+
+<section id="products">
+  <h2>🛍️ สินค้าของเรา</h2>
+  <div class="empty">
+    <div style="font-size:42px">🐾</div>
+    <h3>กำลังเตรียมสินค้าของเราอยู่!</h3>
+    <p>เร็ว ๆ นี้จะมีสินค้าสำหรับน้องหมาและน้องแมวให้เลือกมากมาย</p>
+    <p>สนใจสินค้า สามารถสอบถามผ่าน LINE ได้เลย</p>
+    <a class="button" href="https://lin.ee/QTLqkbu">สอบถามสินค้า</a>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="contact">
+    <h2>ติดต่อ TIDDIN PETSHOP</h2>
+    <p>มีคำถามหรือสนใจสินค้า ทักมาคุยกับเราได้เลย 💬</p>
+    <a class="button" href="https://lin.ee/QTLqkbu">เพิ่มเพื่อน LINE</a>
+    <a class="button" href="https://maps.app.goo.gl/qWuN1M6UjJ7md1sg7?g_st=ic">
+      แผนที่ร้าน
+    </a>
+    <p>LINE ID: @736scrcx</p>
+  </div>
+</section>
+
+<footer>
+  © 2026 TIDDIN PETSHOP. All rights reserved. 🐾
+</footer>
+
+<button id="cart" onclick="showCart()">🛒 ตะกร้า <span id="count">0</span></button>
+
+<script>
+  let cartCount = 0;
+
+  function showCart() {
+    alert("ตอนนี้ยังไม่มีสินค้าในตะกร้า 💙");
+  }
+</script>
+
+</body>
+</html>
