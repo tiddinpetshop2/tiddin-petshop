@@ -214,6 +214,7 @@ async function loadProducts(){
 }
 
 
+
 async function loadOrders(){
   const list = document.getElementById("orderList");
   list.textContent = "กำลังโหลดออเดอร์...";
@@ -245,10 +246,44 @@ async function loadOrders(){
           ${safe(order.status || "รอดำเนินการ")} |
           ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
         </small>
+        <p>
+          <button onclick="viewOrder('${order.id}')">
+            ดูรายละเอียดสินค้า
+          </button>
+        </p>
       </div>
     </div>
   `).join("");
 }
+
+async function viewOrder(orderId){
+  const {data, error} = await db
+    .from("order_items")
+    .select("*")
+    .eq("order_id", orderId);
+
+  if(error){
+    alert("โหลดรายละเอียดไม่สำเร็จ: " + error.message);
+    return;
+  }
+
+  if(!data || data.length === 0){
+    alert("ไม่พบรายการสินค้าในออเดอร์นี้");
+    return;
+  }
+
+  const details = data.map(item =>
+    item.product_name +
+    "\nจำนวน " + item.quantity + " ชิ้น" +
+    "\nราคา " + Number(item.unit_price).toLocaleString("th-TH") +
+    " บาท" +
+    "\nรวม " + Number(item.subtotal).toLocaleString("th-TH") +
+    " บาท"
+  ).join("\n\n");
+
+  alert("🛍️ รายการสินค้า\n\n" + details);
+}
+
   
   
 async function saveImage(file){
