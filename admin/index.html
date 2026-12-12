@@ -213,6 +213,7 @@ async function loadProducts(){
   `).join("");
 }
 
+async function saveImage(file){
   if(!file)return null;
   if(file.size>5*1024*1024)throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
   if(!["image/jpeg","image/png","image/webp"].includes(file.type))
