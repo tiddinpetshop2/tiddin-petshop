@@ -405,11 +405,13 @@ async function submitCheckout(){
       return;
     }
 
-    alert(
-      "🎉 สั่งซื้อสำเร็จ!\n" +
-      "เลขคำสั่งซื้อ: " + data.order_code + "\n" +
-      "ยอดรวม: " + Number(data.total).toLocaleString("th-TH") + " บาท"
-    );
+alert(
+  "🎉 สั่งซื้อสำเร็จ!\n" +
+  "เลขคำสั่งซื้อ: " + data.order_code + "\n" +
+  "ยอดสินค้า: " + Number(data.subtotal).toLocaleString("th-TH") + " บาท\n" +
+  "ค่าจัดส่ง: " + Number(data.shipping_fee).toLocaleString("th-TH") + " บาท\n" +
+  "ยอดรวม: " + Number(data.total).toLocaleString("th-TH") + " บาท"
+);
 
     cart = [];
     updateCart();
