@@ -239,6 +239,13 @@ async function loadOrders(){
       <div class="item-info">
         <strong>${safe(order.order_code || "ไม่มีเลขออเดอร์")}</strong>
         <div>ลูกค้า: ${safe(order.customer_name)}</div>
+        <div>
+  📅 วันที่สั่งซื้อ:
+  ${new Date(order.created_at).toLocaleString("th-TH", {
+    dateStyle: "long",
+    timeStyle: "short"
+  })}
+</div>
        <div>โทร: ${safe(order.phone)}</div>
 <div>ที่อยู่จัดส่ง: ${safe(order.address || "ไม่มีข้อมูล")}</div>
 
