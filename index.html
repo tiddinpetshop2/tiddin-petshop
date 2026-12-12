@@ -252,6 +252,10 @@ function updateCart(){
       <div class="cartrow">
         <span>${escapeHTML(x.name)} × ${x.quantity}</span>
         <span>${(x.price*x.quantity).toLocaleString("th-TH")} บาท</span>
+        <button onclick="removeCart('${x.id}')"
+          style="background:#ff7777;padding:6px 12px;">
+          ลบ
+        </button>
       </div>
     `).join("") : "<p>ยังไม่มีสินค้าในตะกร้า</p>";
 
@@ -263,6 +267,16 @@ function updateCart(){
 function openCart(){
   updateCart();
   document.getElementById("cartPanel").style.display="block";
+}
+
+function removeCart(id){
+  const index = cart.findIndex(x=>x.id===id);
+
+  if(index !== -1){
+    cart.splice(index,1);
+  }
+
+  updateCart();
 }
 function closeCart(){
   document.getElementById("cartPanel").style.display="none";
