@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | TIDDIN PETSHOP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f9fd;color:#34445c;font-family:Arial,sans-serif}
+header{background:#dff2ff;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
+h1,h2{color:#2679b9}
+main{max-width:950px;margin:25px auto;padding:0 16px}
+.card{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 2px 10px #00000008}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccd9e3;border-radius:9px;font-size:15px}
+label{font-weight:bold;font-size:14px}
+button{background:#318ac7;color:white;border:0;border-radius:9px;padding:11px 17px;cursor:pointer;margin:4px}
+button.secondary{background:#718096}
+button.danger{background:#d9534f}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{border:1px solid #e5edf3;border-radius:12px;padding:14px;margin:12px 0;display:flex;gap:12px;align-items:center}
+.item img{width:75px;height:75px;object-fit:cover;border-radius:10px}
+.item-info{flex:1;min-width:0}
+#dashboard{display:none}
+#message{white-space:pre-wrap;color:#d9534f}
+small{color:#718096}
+@media(max-width:550px){.row{grid-template-columns:1fr}.item{align-items:flex-start}}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>🐾 TIDDIN PETSHOP ADMIN</strong>
+  <button id="logout" class="secondary" style="display:none" onclick="logout()">ออกจากระบบ</button>
+</header>
+
+<main>
+  <section id="loginBox" class="card">
+    <h1>เข้าสู่ระบบแอดมิน</h1>
+    <p>สำหรับเจ้าของร้าน TIDDIN PETSHOP เท่านั้น</p>
+    <label>อีเมล</label>
+    <input id="email" type="email" placeholder="อีเมลที่สมัครใน Supabase">
+    <label>รหัสผ่าน</label>
+    <input id="password" type="password" placeholder="รหัสผ่าน">
+    <button onclick="login()">เข้าสู่ระบบ</button>
+    <p id="loginMessage"></p>
+  </section>
+
+  <section id="dashboard">
+    <div class="card">
+      <h2>📦 เพิ่มสินค้าใหม่</h2>
+      <form id="productForm">
+        <input id="productId" type="hidden">
+
+        <label>ชื่อสินค้า *</label>
+        <input id="name" required placeholder="เช่น อาหารแมว">
+
+        <div class="row">
+          <div>
+            <label>หมวดหมู่</label>
+            <input id="category" placeholder="เช่น อาหารแมว">
+          </div>
+          <div>
+            <label>ราคา (บาท) *</label>
+            <input id="price" type="number" min="0" step="0.01" required>
+          </div>
+        </div>
+
+        <label>รายละเอียดสินค้า</label>
+        <textarea id="description" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
+
+        <div class="row">
+          <div>
+            <label>จำนวนสต็อก *</label>
+            <input id="stock" type="number" min="0" step="1" value="0" required>
+          </div>
+          <div>
+            <label>Emoji</label>
+            <input id="emoji" value="🐾">
+          </div>
+        </div>
+
+        <label>รูปภาพสินค้า</label>
+        <input id="image" type="file" accept="image/png,image/jpeg,image/webp">
+        <small>รองรับ JPG, PNG, WEBP ขนาดไม่เกิน 5 MB</small>
+
+        <p>
+          <button type="submit" id="saveButton">บันทึกสินค้า</button>
+          <button type="button" class="secondary" onclick="resetForm()">ล้างข้อมูล</button>
+        </p>
+        <p id="formMessage"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>🛍️ จัดการสินค้า</h2>
+      <button onclick="loadProducts()">รีเฟรชรายการ</button>
+      <div id="productList">กำลังโหลดสินค้า...</div>
+    </div>
+  </section>
+
+  <p id="message"></p>
+</main>
+
+<script>
+const SUPABASE_URL="https://ryfjabinyjvflpghcmpl.supabase.co";
+const SUPABASE_KEY="sb_publishable_1bCwYtww34FnjDfduGM_Zg_Kx9VsCCV";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let products=[];
+
+function safe(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+async function checkAdmin(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){showLogin();return}
+  const {data,error}=await db.from("admins")
+    .select("user_id").eq("user_id",session.user.id).maybeSingle();
+
+  if(error || !data){
+    await db.auth.signOut();
+    showLogin();
+    document.getElementById("loginMessage").textContent=
+      "บัญชีนี้ไม่มีสิทธิ์แอดมิน กรุณาตรวจสอบการตั้งค่า";
+    return;
+  }
+  showDashboard();
+}
+
+function showLogin(){
+  document.getElementById("loginBox").style.display="block";
+  document.getElementById("dashboard").style.display="none";
+  document.getElementById("logout").style.display="none";
+}
+
+function showDashboard(){
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+  document.getElementById("logout").style.display="inline-block";
+  loadProducts();
+}
+
+async function login(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const msg=document.getElementById("loginMessage");
+  msg.textContent="กำลังเข้าสู่ระบบ...";
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error){msg.textContent="เข้าสู่ระบบไม่สำเร็จ: "+error.message;return}
+  await checkAdmin();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  showLogin();
+}
+
+async function loadProducts(){
+  const list=document.getElementById("productList");
+  list.textContent="กำลังโหลด...";
+  const {data,error}=await db.from("products")
+    .select("*").order("created_at",{ascending:false});
+  if(error){list.textContent="โหลดไม่สำเร็จ: "+error.message;return}
+  products=data||[];
+  if(!products.length){list.textContent="ยังไม่มีสินค้า";return}
+
+  list.innerHTML=products.map(p=>`
+    <div class="item">
+      ${p.image_url
+        ? `<img src="${safe(p.image_url)}" alt="">`
+        : `<div style="font-size:35px">${safe(p.emoji||"🐾")}</div>`}
+      <div class="item-info">
+        <strong>${safe(p.name)}</strong>
+        <div>${Number(p.price).toLocaleString("th-TH")} บาท</div>
+        <small>สต็อก ${p.stock} | ${p.active?"เปิดขาย":"ปิดขาย"}</small>
+      </div>
+      <div>
+        <button onclick="editProduct('${p.id}')">แก้ไข</button>
+        <button class="danger" onclick="toggleProduct('${p.id}',${!p.active})">
+          ${p.active?"ปิดขาย":"เปิดขาย"}
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function saveImage(file){
+  if(!file)return null;
+  if(file.size>5*1024*1024)throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type))
+    throw new Error("รองรับเฉพาะ JPG, PNG และ WEBP");
+
+  const ext=file.name.split(".").pop().toLowerCase();
+  const path=crypto.randomUUID()+"."+ext;
+  const {error}=await db.storage.from("product-images")
+    .upload(path,file,{upsert:false,contentType:file.type});
+  if(error)throw error;
+  return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+}
+
+document.getElementById("productForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=document.getElementById("saveButton");
+  const msg=document.getElementById("formMessage");
+  button.disabled=true;
+  msg.textContent="กำลังบันทึก...";
+
+  try{
+    const id=document.getElementById("productId").value;
+    const file=document.getElementById("image").files[0];
+    let image_url=null;
+    if(file)image_url=await saveImage(file);
+    else if(id){
+      image_url=products.find(p=>p.id===id)?.image_url||null;
+    }
+
+    const payload={
+      name:document.getElementById("name").value.trim(),
+      category:document.getElementById("category").value.trim(),
+      price:Number(document.getElementById("price").value),
+      description:document.getElementById("description").value.trim(),
+      stock:Number(document.getElementById("stock").value),
+      emoji:document.getElementById("emoji").value.trim()||"🐾",
+      active:true
+    };
+    if(image_url)payload.image_url=image_url;
+
+    let result;
+    if(id){
+      result=await db.from("products").update(payload).eq("id",id);
+    }else{
+      result=await db.from("products").insert(payload);
+    }
+    if(result.error)throw result.error;
+
+    msg.textContent="บันทึกสินค้าเรียบร้อยแล้ว 💙";
+    resetForm();
+    await loadProducts();
+  }catch(error){
+    msg.textContent="บันทึกไม่สำเร็จ: "+error.message;
+  }finally{
+    button.disabled=false;
+  }
+});
+
+function editProduct(id){
+  const p=products.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById("productId").value=p.id;
+  document.getElementById("name").value=p.name||"";
+  document.getElementById("category").value=p.category||"";
+  document.getElementById("price").value=p.price;
+  document.getElementById("description").value=p.description||"";
+  document.getElementById("stock").value=p.stock;
+  document.getElementById("emoji").value=p.emoji||"🐾";
+  document.getElementById("image").value="";
+  document.getElementById("saveButton").textContent="บันทึกการแก้ไข";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetForm(){
+  document.getElementById("productForm").reset();
+  document.getElementById("productId").value="";
+  document.getElementById("emoji").value="🐾";
+  document.getElementById("saveButton").textContent="บันทึกสินค้า";
+}
+
+async function toggleProduct(id,active){
+  if(!confirm(active?"เปิดขายสินค้านี้?":"ปิดการขายสินค้านี้?"))return;
+  const {error}=await db.from("products").update({active}).eq("id",id);
+  if(error){alert("แก้ไขไม่สำเร็จ: "+error.message);return}
+  await loadProducts();
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session)showLogin();
+});
+
+checkAdmin();
+</script>
+</body>
+</html>
