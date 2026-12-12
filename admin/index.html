@@ -97,6 +97,10 @@ small{color:#718096}
       <h2>🛍️ จัดการสินค้า</h2>
       <button onclick="loadProducts()">รีเฟรชรายการ</button>
       <div id="productList">กำลังโหลดสินค้า...</div>
+   <div class="card">
+      <h2>📦 รายการคำสั่งซื้อ</h2>
+      <button onclick="loadOrders()">รีเฟรชออเดอร์</button>
+      <div id="orderList">กำลังโหลดออเดอร์...</div>
     </div>
   </section>
 
@@ -149,8 +153,8 @@ function showDashboard(){
   document.getElementById("dashboard").style.display="block";
   document.getElementById("logout").style.display="inline-block";
   loadProducts();
+  loadOrders();
 }
-
 async function login(){
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
@@ -166,34 +170,43 @@ async function logout(){
   showLogin();
 }
 
-async function loadProducts(){
-  const list=document.getElementById("productList");
-  list.textContent="กำลังโหลด...";
-  const {data,error}=await db.from("products")
-    .select("*").order("created_at",{ascending:false});
-  if(error){list.textContent="โหลดไม่สำเร็จ: "+error.message;return}
-  products=data||[];
-  if(!products.length){list.textContent="ยังไม่มีสินค้า";return}
 
-  list.innerHTML=products.map(p=>`
+async function loadOrders(){
+  const list = document.getElementById("orderList");
+  list.textContent = "กำลังโหลดออเดอร์...";
+
+  const {data, error} = await db
+    .from("orders")
+    .select("*")
+    .order("created_at", {ascending:false});
+
+  if(error){
+    list.textContent = "โหลดออเดอร์ไม่สำเร็จ: " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    list.textContent = "ยังไม่มีคำสั่งซื้อ 🐾";
+    return;
+  }
+
+  list.innerHTML = data.map(order => `
     <div class="item">
-      ${p.image_url
-        ? `<img src="${safe(p.image_url)}" alt="">`
-        : `<div style="font-size:35px">${safe(p.emoji||"🐾")}</div>`}
       <div class="item-info">
-        <strong>${safe(p.name)}</strong>
-        <div>${Number(p.price).toLocaleString("th-TH")} บาท</div>
-        <small>สต็อก ${p.stock} | ${p.active?"เปิดขาย":"ปิดขาย"}</small>
-      </div>
-      <div>
-        <button onclick="editProduct('${p.id}')">แก้ไข</button>
-        <button class="danger" onclick="toggleProduct('${p.id}',${!p.active})">
-          ${p.active?"ปิดขาย":"เปิดขาย"}
-        </button>
+        <strong>${safe(order.order_code || "ไม่มีเลขออเดอร์")}</strong>
+        <div>ลูกค้า: ${safe(order.customer_name)}</div>
+        <div>โทร: ${safe(order.phone)}</div>
+        <div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
+        <small>
+          ${safe(order.fulfillment)} |
+          ${safe(order.status || "รอดำเนินการ")} |
+          ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
+        </small>
       </div>
     </div>
   `).join("");
 }
+
 
 async function saveImage(file){
   if(!file)return null;
