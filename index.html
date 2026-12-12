@@ -67,6 +67,8 @@ footer{text-align:center;background:#dff2ff;padding:20px}
 }
 
 </style>
+  <link rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 
@@ -140,11 +142,31 @@ footer{text-align:center;background:#dff2ff;padding:20px}
       <option value="pickup">รับสินค้าเอง</option>
     </select>
 
-    <div id="addressField">
-      <label>ที่อยู่จัดส่ง</label>
-      <textarea id="customerAddress" placeholder="บ้านเลขที่ อาคาร ห้อง ถนน และรายละเอียดที่อยู่"></textarea>
-    </div>
+   <div id="addressField">
+  <label>ที่อยู่จัดส่ง</label>
+  <textarea id="customerAddress"
+    placeholder="บ้านเลขที่ อาคาร ห้อง ถนน และรายละเอียดที่อยู่"></textarea>
 
+  <label style="display:block;margin-top:15px;">
+    📍 ปักหมุดตำแหน่งจัดส่ง
+  </label>
+
+  <p style="font-size:13px;color:#888;">
+    เลื่อนแผนที่ให้หมุดอยู่ตรงตำแหน่งบ้านหรือจุดนัดรับสินค้า
+  </p>
+
+  <div id="deliveryMap"
+    style="height:300px;width:100%;border-radius:14px;margin:10px 0;z-index:1;">
+  </div>
+
+  <button type="button" onclick="useMyLocation()">
+    📍 ใช้ตำแหน่งปัจจุบัน
+  </button>
+
+  <p id="mapCoordinates" style="font-size:13px;color:#718096;">
+    ยังไม่ได้เลือกตำแหน่ง
+  </p>
+</div>
     <label>หมายเหตุเพิ่มเติม</label>
     <textarea id="customerNote" placeholder="เช่น ฝากโทรก่อนส่ง"></textarea>
 
@@ -290,6 +312,9 @@ function startCheckout(){
 
   closeCart();
   document.getElementById("checkoutPanel").style.display="block";
+
+  toggleAddress();
+
   window.scrollTo(0,0);
 }
 
@@ -307,6 +332,7 @@ function toggleAddress(){
     method==="delivery" ? "block" : "none";
 }
 
+
 function submitCheckout(){
   const name = document.getElementById("customerName").value.trim();
   const phone = document.getElementById("customerPhone").value.trim();
@@ -323,17 +349,115 @@ function submitCheckout(){
     return;
   }
 
-  if(method==="delivery" && !address){
-    alert("กรุณากรอกที่อยู่จัดส่ง");
+  let latitude = null;
+  let longitude = null;
+
+  if(method === "delivery"){
+    if(!address){
+      alert("กรุณากรอกที่อยู่จัดส่ง");
+      return;
+    }
+
+    if(!deliveryMarker){
+      alert("กรุณาเลือกตำแหน่งบนแผนที่ก่อน");
+      return;
+    }
+
+    const position = deliveryMarker.getLatLng();
+    latitude = position.lat;
+    longitude = position.lng;
+  }
+
+  alert(
+    "ตรวจสอบข้อมูลเรียบร้อย!\n" +
+    "ชื่อ: " + name + "\n" +
+    "เบอร์โทร: " + phone +
+    (method === "delivery"
+      ? "\nพิกัด: " + latitude + ", " + longitude
+      : "\nวิธีรับสินค้า: รับเอง")
+  );
+}
+
+<!-- โหลด Leaflet สำหรับแสดงแผนที่ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let deliveryMap = null;
+let deliveryMarker = null;
+
+function initDeliveryMap(){
+  if(deliveryMap) {
+    setTimeout(() => deliveryMap.invalidateSize(), 200);
     return;
   }
 
-  alert("บันทึกข้อมูลเรียบร้อย! ขั้นตอนต่อไปจะเป็นการสร้างคำสั่งซื้อ");
+  // จุดเริ่มต้นแผนที่ประเทศไทย
+  deliveryMap = L.map('deliveryMap').setView([15.8700, 100.9925], 6);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(deliveryMap);
+
+  deliveryMarker = L.marker([15.8700, 100.9925], {
+    draggable: true
+  }).addTo(deliveryMap);
+
+  deliveryMarker.on('dragend', updateMapCoordinates);
+
+  deliveryMap.on('click', function(e){
+    deliveryMarker.setLatLng(e.latlng);
+    updateMapCoordinates();
+  });
+
+  updateMapCoordinates();
+
+  setTimeout(() => deliveryMap.invalidateSize(), 200);
 }
 
+function updateMapCoordinates(){
+  if(!deliveryMarker) return;
 
-loadProducts();
+  const pos = deliveryMarker.getLatLng();
+
+  document.getElementById("mapCoordinates").textContent =
+    "พิกัด: " + pos.lat.toFixed(6) + ", " + pos.lng.toFixed(6);
+}
+
+function useMyLocation(){
+  if(!navigator.geolocation){
+    alert("อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(position){
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+
+      if(!deliveryMap) initDeliveryMap();
+
+      deliveryMap.setView([lat, lng], 17);
+      deliveryMarker.setLatLng([lat, lng]);
+      updateMapCoordinates();
+    },
+    function(){
+      alert("ไม่สามารถระบุตำแหน่งได้ กรุณาอนุญาตการเข้าถึงตำแหน่ง");
+    }
+  );
+}
+
+// แสดงแผนที่เมื่อเลือกจัดส่ง
+function toggleAddress(){
+  const method = document.getElementById("fulfillment").value;
+  const addressField = document.getElementById("addressField");
+
+  addressField.style.display = method === "delivery" ? "block" : "none";
+
+  if(method === "delivery"){
+    setTimeout(initDeliveryMap, 200);
+  }
+}
 </script>
+
 </body>
 </html>
-
