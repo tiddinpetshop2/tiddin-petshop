@@ -333,11 +333,13 @@ function toggleAddress(){
 }
 
 
-function submitCheckout(){
+
+async function submitCheckout(){
   const name = document.getElementById("customerName").value.trim();
   const phone = document.getElementById("customerPhone").value.trim();
   const method = document.getElementById("fulfillment").value;
   const address = document.getElementById("customerAddress").value.trim();
+  const note = document.getElementById("customerNote").value.trim();
 
   if(!name || !phone){
     alert("กรุณากรอกชื่อและเบอร์โทรศัพท์");
@@ -368,15 +370,58 @@ function submitCheckout(){
     longitude = position.lng;
   }
 
-  alert(
-    "ตรวจสอบข้อมูลเรียบร้อย!\n" +
-    "ชื่อ: " + name + "\n" +
-    "เบอร์โทร: " + phone +
-    (method === "delivery"
-      ? "\nพิกัด: " + latitude + ", " + longitude
-      : "\nวิธีรับสินค้า: รับเอง")
-  );
+  if(cart.length === 0){
+    alert("ไม่มีสินค้าในตะกร้า");
+    return;
+  }
+
+  const orderData = {
+    customer_name: name,
+    phone: phone,
+    fulfillment: method,
+    address: address,
+    note: note,
+    delivery_latitude: latitude,
+    delivery_longitude: longitude
+  };
+
+  const itemsData = cart.map(item => ({
+    product_id: item.id,
+    quantity: item.quantity
+  }));
+
+  try {
+    const { data, error } = await db.rpc(
+      "create_customer_order",
+      {
+        order_data: orderData,
+        items_data: itemsData
+      }
+    );
+
+    if(error){
+      console.error(error);
+      alert("บันทึกคำสั่งซื้อไม่สำเร็จ: " + error.message);
+      return;
+    }
+
+    alert(
+      "🎉 สั่งซื้อสำเร็จ!\n" +
+      "เลขคำสั่งซื้อ: " + data.order_code + "\n" +
+      "ยอดรวม: " + Number(data.total).toLocaleString("th-TH") + " บาท"
+    );
+
+    cart = [];
+    updateCart();
+    closeCheckout();
+    loadProducts();
+
+  } catch(error) {
+    console.error(error);
+    alert("เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง");
+  }
 }
+
 
 loadProducts();
 
