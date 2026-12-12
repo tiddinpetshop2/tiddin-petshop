@@ -281,9 +281,18 @@ function updateCart(){
       </div>
     `).join("") : "<p>ยังไม่มีสินค้าในตะกร้า</p>";
 
-  const total=cart.reduce((sum,x)=>sum+x.price*x.quantity,0);
-  document.getElementById("total").textContent =
-    "รวม "+total.toLocaleString("th-TH")+" บาท";
+  const subtotal = cart.reduce((sum,x)=>sum+x.price*x.quantity,0);
+
+  const method = document.getElementById("fulfillment")?.value || "delivery";
+
+  const shipping = (method === "delivery" && subtotal > 0 && subtotal < 300) ? 25 : 0;
+
+  const total = subtotal + shipping;
+
+  document.getElementById("total").innerHTML =
+    "ยอดสินค้า: " + subtotal.toLocaleString("th-TH") + " บาท<br>" +
+    "ค่าจัดส่ง: " + (shipping === 0 ? "ฟรี" : shipping.toLocaleString("th-TH") + " บาท") + "<br>" +
+    "<strong>ยอดรวม: " + total.toLocaleString("th-TH") + " บาท</strong>";
 }
 
 function openCart(){
