@@ -364,9 +364,18 @@ async function loadOrders(){
                  </button>`
               : `<small style="color:#999;">ยังไม่มีสลิปแนบ</small>`}
 
+
             ${!paid&&!cancelled
               ? `<button class="success" onclick="choosePaymentMethod('${order.id}')">
                    ✓ ยืนยันรับชำระเงิน
+                 </button>`
+              : ""}
+
+            ${order.payment_status==="unpaid"&&order.status!=="cancelled"
+              ? `<button
+                   style="background:#dc3545;color:white;"
+                   onclick="cancelOrder('${order.id}')">
+                   ❌ ยกเลิกออเดอร์
                  </button>`
               : ""}
 
@@ -383,6 +392,7 @@ async function loadOrders(){
                        : ""}
                    </div>`
                 : ""}
+
           </p>
 
           ${order.loyverse_sync_status==="error"
@@ -549,6 +559,36 @@ async function markAsDelivered(orderId){
   }
 
   alert("บันทึกสถานะจัดส่งสำเร็จแล้ว 🐾");
+  loadOrders();
+}
+
+async function cancelOrder(orderId){
+  const confirmed=confirm(
+    "ยืนยันยกเลิกออเดอร์นี้ใช่ไหม?\nสต็อกที่จองไว้จะถูกปล่อยคืน"
+  );
+
+  if(!confirmed)return;
+
+  const {data,error}=await db.from("orders")
+    .update({
+      status:"cancelled"
+    })
+    .eq("id",orderId)
+    .eq("payment_status","unpaid")
+    .neq("status","cancelled")
+    .select();
+
+  if(error){
+    alert("ยกเลิกออเดอร์ไม่สำเร็จ: "+error.message);
+    return;
+  }
+
+  if(!data||data.length===0){
+    alert("ออเดอร์นี้ชำระเงินแล้วหรือถูกยกเลิกไปแล้ว");
+    return;
+  }
+
+  alert("ยกเลิกออเดอร์เรียบร้อยแล้ว 🐾");
   loadOrders();
 }
 
