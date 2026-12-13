@@ -100,6 +100,11 @@ small{color:#718096}
    <div class="card">
       <h2>📦 รายการคำสั่งซื้อ</h2>
       <button onclick="loadOrders()">รีเฟรชออเดอร์</button>
+     <button id="syncLoyverseButton" onclick="syncLoyverseStock()">
+  🔄 ซิงก์สต็อกจาก Loyverse
+</button>
+
+<p id="syncLoyverseMessage"></p>
       <div id="orderList">กำลังโหลดออเดอร์...</div>
     </div>
   </section>
@@ -213,7 +218,45 @@ async function loadProducts(){
   `).join("");
 }
 
+async function syncLoyverseStock(){
+  const button = document.getElementById("syncLoyverseButton");
+  const message = document.getElementById("syncLoyverseMessage");
 
+  button.disabled = true;
+  message.style.color = "#718096";
+  message.textContent = "กำลังซิงก์สต็อกจาก Loyverse...";
+
+  try {
+    const { data: { session } } = await db.auth.getSession();
+
+    if (!session) {
+      throw new Error("กรุณาเข้าสู่ระบบแอดมินใหม่");
+    }
+
+    const { data, error } = await db.functions.invoke(
+      "loyverse-sync",
+      { body: {} }
+    );
+
+    if (error) throw error;
+    if (!data || !data.success) {
+      throw new Error(data?.error || "ซิงก์ไม่สำเร็จ");
+    }
+
+    await loadProducts();
+
+    message.style.color = "green";
+    message.textContent =
+      `ซิงก์สำเร็จ! อัปเดต ${data.updated_count} รายการ | ข้าม ${data.skipped_count} รายการ`;
+
+  } catch (error) {
+    message.style.color = "#d9534f";
+    message.textContent =
+      "ซิงก์ไม่สำเร็จ: " + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
 
 async function loadOrders(){
   const list = document.getElementById("orderList");
