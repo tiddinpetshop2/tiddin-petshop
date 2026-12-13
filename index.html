@@ -172,20 +172,40 @@ footer{text-align:center;background:#dff2ff;padding:20px}
 
     <hr>
 
-    <h3>💳 วิธีชำระเงิน</h3>
 
-    <label style="display:block; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:10px;">
-      <input type="radio" name="paymentMethod" value="scan" checked>
-      📱 สแกนจ่าย QR PromptPay
-    </label>
+<h3>💳 วิธีชำระเงิน</h3>
 
-    <label style="display:block; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:15px;">
-      <input type="radio" name="paymentMethod" value="cash">
-      💵 เงินสด
-    </label>
+<label style="display:block; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:10px;">
+  <input type="radio" name="paymentMethod" value="scan" checked onchange="togglePaymentQR()">
+  📱 สแกนจ่าย QR PromptPay
+</label>
 
-    <button onclick="backToCart()">กลับไปตะกร้า</button>
-    <button onclick="submitCheckout()">ยืนยันข้อมูล</button>
+<div id="qrPaymentBox" style="
+  text-align:center;
+  padding:15px;
+  border:1px solid #eee;
+  border-radius:12px;
+  margin-bottom:15px;
+">
+  <p><b>สแกนเพื่อชำระเงิน</b></p>
+  <img
+    src="https://ryfjabinyjvflpghcmpl.supabase.co/storage/v1/object/public/store-assets/payment-qr.png"
+    alt="QR PromptPay"
+    style="width:100%;max-width:260px;display:block;margin:auto;"
+  >
+  <p style="font-size:13px;color:#777;">
+    กรุณาตรวจสอบชื่อผู้รับเงินก่อนชำระ
+  </p>
+</div>
+
+<label style="display:block; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:15px;">
+  <input type="radio" name="paymentMethod" value="cash" onchange="togglePaymentQR()">
+  💵 เงินสด
+</label>
+
+<button onclick="backToCart()">กลับไปตะกร้า</button>
+<button onclick="submitCheckout()">ยืนยันข้อมูล</button>
+
 
   </div>
 </div>
@@ -479,6 +499,19 @@ showReceipt(data, name, phone, method, address, note, receiptItems);
     alert("เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง");
   }
 }
+
+function togglePaymentQR(){
+  const method = document.querySelector(
+    'input[name="paymentMethod"]:checked'
+  )?.value;
+
+  const box = document.getElementById("qrPaymentBox");
+
+  if(box){
+    box.style.display = method === "scan" ? "block" : "none";
+  }
+}
+  
 function showReceipt(data, customer, phone, method, address, note, items){
   const subtotal = Number(data.subtotal);
   const shipping = Number(data.shipping_fee);
