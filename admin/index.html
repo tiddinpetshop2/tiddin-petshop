@@ -249,10 +249,21 @@ async function syncLoyverseStock(){
     message.textContent =
       `ซิงก์สำเร็จ! อัปเดต ${data.updated_count} รายการ | ข้าม ${data.skipped_count} รายการ`;
 
-  } catch (error) {
+   } catch (error) {
+    let detail = error.message || String(error);
+
+    if (error.context) {
+      try {
+        const response = error.context.clone();
+        const result = await response.json();
+        detail = result.error || JSON.stringify(result);
+      } catch (_) {}
+    }
+
+    console.error("LOYVERSE SYNC ERROR:", error);
+
     message.style.color = "#d9534f";
-    message.textContent =
-      "ซิงก์ไม่สำเร็จ: " + (error.message || String(error));
+    message.textContent = "ซิงก์ไม่สำเร็จ: " + detail;
   } finally {
     button.disabled = false;
   }
