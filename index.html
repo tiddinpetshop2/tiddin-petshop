@@ -295,6 +295,39 @@ button {
 .logo {
   font-family: 'MagicSound', cursive !important;
 }
+
+
+.search-box {
+  max-width: 500px;
+  margin: 20px auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff5fa;
+  border: 2px solid #f3c5dc;
+  border-radius: 30px;
+  box-shadow: 0 4px 12px rgba(220,150,190,0.12);
+}
+
+.search-box span {
+  font-size: 21px;
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: 'Itim', cursive;
+  font-size: 17px;
+  color: #80596d;
+}
+
+.search-box input::placeholder {
+  color: #c49aaa;
+}
      
 </style>
   <link rel="stylesheet"
@@ -364,6 +397,17 @@ button {
   <section id="products">
     <h2>🛍️ สินค้าของเรา</h2>
     <p id="message" style="text-align:center">กำลังโหลดสินค้า...</p>
+    
+<div class="search-box">
+  <span>🔎</span>
+  <input
+    type="text"
+    id="productSearch"
+    placeholder="ค้นหาสินค้าที่ต้องการ..."
+    oninput="renderProducts()"
+  >
+</div>
+
     <div class="products" id="productList"></div>
   </section>
 
@@ -733,12 +777,19 @@ function showAllProducts(){
 }
 
 
+
 function renderProducts(){
   const message = document.getElementById("message");
   const list = document.getElementById("productList");
+  const searchInput = document.getElementById("productSearch");
+
+  const searchTerm = searchInput
+    ? searchInput.value.trim().toLowerCase()
+    : "";
 
   let filteredProducts = products;
 
+  // กรองตามหมวดหมู่
   if(selectedCategoryId){
     const selected = categories.find(c => c.id === selectedCategoryId);
 
@@ -747,19 +798,30 @@ function renderProducts(){
         .filter(c => c.parent_id === selected.id)
         .map(c => c.id);
 
-      filteredProducts = products.filter(p =>
+      filteredProducts = filteredProducts.filter(p =>
         p.category_id === selected.id ||
         childIds.includes(p.category_id)
       );
     }else{
-      filteredProducts = products.filter(p =>
+      filteredProducts = filteredProducts.filter(p =>
         p.category_id === selectedCategoryId
       );
     }
   }
 
+  // ค้นหาจากชื่อสินค้าและรายละเอียด
+  if(searchTerm){
+    filteredProducts = filteredProducts.filter(p =>
+      (p.name || "").toLowerCase().includes(searchTerm) ||
+      (p.description || "").toLowerCase().includes(searchTerm)
+    );
+  }
+
   if(filteredProducts.length === 0){
-    message.textContent = "🐾 ยังไม่มีสินค้าในหมวดหมู่นี้";
+    message.textContent = searchTerm
+      ? "🔎 ไม่พบสินค้าที่ค้นหา ลองใช้คำอื่นดูนะ"
+      : "🐾 ยังไม่มีสินค้าในหมวดหมู่นี้";
+
     list.innerHTML = "";
     return;
   }
@@ -807,6 +869,7 @@ function renderProducts(){
     `;
   }).join("");
 }
+
 
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g,c=>({
