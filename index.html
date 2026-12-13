@@ -80,9 +80,25 @@ footer{text-align:center;background:#dff2ff;padding:20px}
   <a href="#order-check">เช็กสถานะออเดอร์</a>
   <a href="#contact">ติดต่อ</a>
 </nav>
+
 </header>
 
+<!-- แถบหมวดหมู่สินค้า -->
+<div class="category-navigation">
+  <button onclick="showAllProducts()" class="category-home">
+    🏠 สินค้าทั้งหมด
+  </button>
+
+  <div id="categoryMenu" class="category-menu">
+    <p>กำลังโหลดหมวดหมู่...</p>
+  </div>
+</div>
+
+<div id="subcategoryMenu" class="subcategory-menu" style="display:none;">
+</div>
+
 <div class="hero" id="home">
+
   <img src="banner.png" alt="TIDDIN PETSHOP">
 </div>
 
