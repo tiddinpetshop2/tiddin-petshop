@@ -594,7 +594,7 @@ async function loadProducts(){
 
   const {data,error} = await db
     .from("products")
-    .select("id,name,category,category_id,description,price,stock,emoji,image_url,is_recommended")
+    .select("id,name,category,category_id,description,price,sale_price,stock,emoji,image_url,is_recommended")
     .eq("active",true)
     .order("created_at",{ascending:false});
 
