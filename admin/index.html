@@ -137,8 +137,15 @@ small{color:#718096}
     </div>
 
     <div class="card">
-      <h2>📦 รายการคำสั่งซื้อ</h2>
-      <button onclick="loadOrders()">รีเฟรชออเดอร์</button>
+     <h2>📦 รายการคำสั่งซื้อ</h2>
+<button onclick="loadOrders()">รีเฟรชออเดอร์</button>
+
+<button
+  id="clearOrdersButton"
+  onclick="clearAllOrders()"
+  style="background:#dc3545;color:white;margin-left:6px;">
+  🗑️ ล้างคำสั่งซื้อทั้งหมด
+</button>
       <button id="syncLoyverseButton" onclick="syncLoyverseStock()">
         🔄 ซิงก์สต็อกจาก Loyverse
       </button>
@@ -460,6 +467,50 @@ ${!paid&&!cancelled
   }).join("");
 }
 
+async function clearAllOrders(){
+  const confirmed=confirm(
+    "⚠️ ต้องการลบคำสั่งซื้อทั้งหมดใช่ไหม?\n\n"+
+    "ระบบจะลบรายละเอียดสินค้าในออเดอร์และคำสั่งซื้อทั้งหมด\n"+
+    "การลบนี้ไม่สามารถกู้คืนได้"
+  );
+
+  if(!confirmed)return;
+
+  const button=document.getElementById("clearOrdersButton");
+  button.disabled=true;
+  button.textContent="กำลังลบ...";
+
+  try{
+    // ลบรายละเอียดสินค้าในออเดอร์ก่อน
+    const {error:itemsError}=await db
+      .from("order_items")
+      .delete()
+      .not("order_id","is",null);
+
+    if(itemsError)throw itemsError;
+
+    // จากนั้นลบคำสั่งซื้อทั้งหมด
+    const {error:ordersError}=await db
+      .from("orders")
+      .delete()
+      .not("id","is",null);
+
+    if(ordersError)throw ordersError;
+
+    alert("ล้างคำสั่งซื้อทั้งหมดเรียบร้อยแล้ว 💗");
+
+    await loadOrders();
+
+  }catch(error){
+    alert("ลบคำสั่งซื้อไม่สำเร็จ: "+error.message);
+
+  }finally{
+    button.disabled=false;
+    button.textContent="🗑️ ล้างคำสั่งซื้อทั้งหมด";
+  }
+}
+
+  
 function choosePaymentMethod(orderId){
   const old=document.getElementById("paymentModal");
   if(old)old.remove();
