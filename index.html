@@ -498,6 +498,7 @@ async function lookupOrder(){
     return;
   }
 
+
   const statusNames = {
     pending_payment: "รอชำระเงิน",
     pending: "รอดำเนินการ",
@@ -513,16 +514,38 @@ async function lookupOrder(){
     paid: "ชำระเงินแล้ว"
   };
 
+  const items = Array.isArray(data.items) ? data.items : [];
+  const subtotal = items.reduce(
+    (sum, item) => sum + Number(item.subtotal || 0), 0
+  );
+
   resultBox.innerHTML = `
     <div class="order-result">
-      <h3>📦 ผลการค้นหาออเดอร์</h3>
+      <h3>📦 รายละเอียดคำสั่งซื้อ</h3>
+
       <p>เลขออเดอร์: <strong>${escapeHTML(data.order_code)}</strong></p>
       <p>สถานะ: <strong>${escapeHTML(statusNames[data.status] || data.status || "-")}</strong></p>
       <p>การชำระเงิน: ${escapeHTML(paymentNames[data.payment_status] || data.payment_status || "-")}</p>
-      <p>ยอดรวม: ${Number(data.total || 0).toLocaleString("th-TH")} บาท</p>
       <p>วันที่สั่งซื้อ: ${data.created_at ? new Date(data.created_at).toLocaleString("th-TH") : "-"}</p>
+
+      <hr>
+      <h4>🛍️ รายการสินค้า</h4>
+
+      ${items.length ? items.map(item => `
+        <div class="order-item">
+          <p><strong>${escapeHTML(item.product_name || "สินค้า")}</strong></p>
+          <p>ราคา ${Number(item.unit_price || 0).toLocaleString("th-TH")} บาท × ${Number(item.quantity || 0)} ชิ้น</p>
+          <p>รวม ${Number(item.subtotal || 0).toLocaleString("th-TH")} บาท</p>
+        </div>
+      `).join("") : "<p>ไม่พบรายการสินค้า</p>"}
+
+      <hr>
+      <p>รวมสินค้า: ${subtotal.toLocaleString("th-TH")} บาท</p>
+      <p>ค่าจัดส่ง: ${Number(data.shipping || 0).toLocaleString("th-TH")} บาท</p>
+      <h3>ยอดสุทธิ: ${Number(data.total || 0).toLocaleString("th-TH")} บาท</h3>
     </div>
   `;
+
 }
 
 async function submitCheckout(){
