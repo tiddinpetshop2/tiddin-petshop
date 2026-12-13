@@ -328,6 +328,40 @@ button {
 .search-box input::placeholder {
   color: #c49aaa;
 }
+
+
+.filter-box {
+  max-width: 500px;
+  margin: 12px auto 20px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fff5fa;
+  border: 2px solid #f3c5dc;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(220,150,190,0.12);
+  color: #80596d;
+  font-family: 'MagicSound', cursive;
+}
+
+.filter-box span {
+  font-size: 16px;
+}
+
+.filter-box select {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #f3c5dc;
+  border-radius: 12px;
+  background: white;
+  color: #80596d;
+  font-family: 'MagicSound', cursive;
+  font-size: 15px;
+  cursor: pointer;
+}
      
 </style>
   <link rel="stylesheet"
@@ -407,6 +441,18 @@ button {
     oninput="renderProducts()"
   >
 </div>
+
+
+<div class="filter-box">
+  <span>⚙️ จัดเรียงสินค้า</span>
+  <select id="productFilter" onchange="renderProducts()">
+    <option value="default">สินค้าแนะนำ</option>
+    <option value="price-low">ราคาน้อย → มาก</option>
+    <option value="price-high">ราคามาก → น้อย</option>
+    <option value="sale">🔥 เฉพาะสินค้าโปรโมชั่น</option>
+  </select>
+</div>
+    
 
     <div class="products" id="productList"></div>
   </section>
@@ -778,16 +824,22 @@ function showAllProducts(){
 
 
 
+
 function renderProducts(){
   const message = document.getElementById("message");
   const list = document.getElementById("productList");
   const searchInput = document.getElementById("productSearch");
+  const filterSelect = document.getElementById("productFilter");
 
   const searchTerm = searchInput
     ? searchInput.value.trim().toLowerCase()
     : "";
 
-  let filteredProducts = products;
+  const filterValue = filterSelect
+    ? filterSelect.value
+    : "default";
+
+  let filteredProducts = [...products];
 
   // กรองตามหมวดหมู่
   if(selectedCategoryId){
@@ -817,10 +869,39 @@ function renderProducts(){
     );
   }
 
+  // ตรวจสอบราคาขายจริง รวมราคาโปรโมชั่น
+  const getPrice = p => {
+    const salePrice = Number(p.sale_price);
+    const normalPrice = Number(p.price);
+
+    return p.sale_price !== null &&
+      p.sale_price !== "" &&
+      salePrice > 0 &&
+      salePrice < normalPrice
+        ? salePrice
+        : normalPrice;
+  };
+
+  // กรองและเรียงสินค้าตามตัวเลือก
+  if(filterValue === "price-low"){
+    filteredProducts.sort((a, b) => getPrice(a) - getPrice(b));
+  }else if(filterValue === "price-high"){
+    filteredProducts.sort((a, b) => getPrice(b) - getPrice(a));
+  }else if(filterValue === "sale"){
+    filteredProducts = filteredProducts.filter(p =>
+      p.sale_price !== null &&
+      p.sale_price !== "" &&
+      Number(p.sale_price) > 0 &&
+      Number(p.sale_price) < Number(p.price)
+    );
+  }
+
   if(filteredProducts.length === 0){
-    message.textContent = searchTerm
-      ? "🔎 ไม่พบสินค้าที่ค้นหา ลองใช้คำอื่นดูนะ"
-      : "🐾 ยังไม่มีสินค้าในหมวดหมู่นี้";
+    message.textContent = filterValue === "sale"
+      ? "🔥 ยังไม่มีสินค้าโปรโมชั่น"
+      : searchTerm
+        ? "🔎 ไม่พบสินค้าที่ค้นหา ลองใช้คำอื่นดูนะ"
+        : "🐾 ยังไม่มีสินค้าในหมวดหมู่นี้";
 
     list.innerHTML = "";
     return;
