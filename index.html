@@ -675,7 +675,7 @@ function renderRecommendedProducts(){
         <h3>${escapeHTML(p.name)}</h3>
         <p>${escapeHTML(category?.name || p.category || "")}</p>
         <p>${escapeHTML(p.description || "")}</p>
-        <div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>
+        ${p.sale_price && Number(p.sale_price) > 0 && Number(p.sale_price) < Number(p.price)   ? `<div class="price">        <span style="text-decoration:line-through;color:#aaa;font-size:14px;">          ${Number(p.price).toLocaleString("th-TH")} บาท        </span>        <strong style="color:#e58bab;font-size:22px;display:block;">          🔥 ${Number(p.sale_price).toLocaleString("th-TH")} บาท        </strong>      </div>`   : `<div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>` }
         <p>${Number(p.stock)>0 ? "มีสินค้า" : "สินค้าหมด"}</p>
         <button onclick="addCart('${p.id}')" ${Number(p.stock)<=0?"disabled":""}>
           เพิ่มลงตะกร้า
@@ -783,11 +783,13 @@ function escapeHTML(value){
   })[c]);
 }
 
+
 function addCart(id){
   const p = products.find(x=>x.id===id);
   if(!p)return;
 
   const item = cart.find(x=>x.id===id);
+
   if(item){
     if(item.quantity>=Number(p.stock)){
       alert("สินค้าในสต็อกไม่เพียงพอ");
@@ -795,8 +797,20 @@ function addCart(id){
     }
     item.quantity++;
   }else{
-    cart.push({id:p.id,name:p.name,price:Number(p.price),quantity:1});
+    const finalPrice = (
+      p.sale_price &&
+      Number(p.sale_price)>0 &&
+      Number(p.sale_price)<Number(p.price)
+    ) ? Number(p.sale_price) : Number(p.price);
+
+    cart.push({
+      id:p.id,
+      name:p.name,
+      price:finalPrice,
+      quantity:1
+    });
   }
+
   updateCart();
 }
 
