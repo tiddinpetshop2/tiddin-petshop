@@ -140,6 +140,100 @@ footer{text-align:center;background:#dff2ff;padding:20px}
   }
 }
 
+/* ===== โซนสินค้าแนะนำ ===== */
+.recommended-section {
+  margin: 35px 20px;
+  padding: 30px 20px;
+  background: linear-gradient(135deg, #e9faff, #fff5fa, #f1f8ff);
+  border: 2px solid #d7eff4;
+  border-radius: 25px;
+  text-align: center;
+  box-shadow: 0 8px 25px rgba(100, 170, 190, 0.12);
+  overflow: hidden;
+}
+
+.recommended-section h2 {
+  text-align: center;
+  color: #397d91;
+  font-size: 28px;
+  margin: 0 0 10px;
+  font-weight: bold;
+}
+
+.recommended-section > p {
+  text-align: center;
+  color: #718c98;
+  font-size: 15px;
+  margin: 0 0 25px;
+}
+
+/* ประกายดาวขยับ */
+.recommended-section h2::before {
+  content: "✨ ";
+  display: inline-block;
+  animation: sparkle 1.5s infinite ease-in-out;
+}
+
+.recommended-section h2::after {
+  content: " ✨";
+  display: inline-block;
+  animation: sparkle 1.5s infinite ease-in-out 0.5s;
+}
+
+@keyframes sparkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.25) rotate(15deg);
+  }
+}
+
+/* อุ้งเท้าดุ๊กดิ๊ก */
+.recommended-section > p::before {
+  content: "🐾 ";
+  display: inline-block;
+  animation: pawMove 2s infinite ease-in-out;
+}
+
+@keyframes pawMove {
+  0%, 100% {
+    transform: rotate(-10deg) translateY(0);
+  }
+  50% {
+    transform: rotate(10deg) translateY(-5px);
+  }
+}
+
+/* การ์ดสินค้าแนะนำ */
+.recommended-section .product {
+  border: 2px solid #d8edf2;
+  border-radius: 18px;
+  box-shadow: 0 5px 15px rgba(80, 150, 170, 0.12);
+  transition: transform 0.25s, box-shadow 0.25s;
+  background: #fff;
+}
+
+.recommended-section .product:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 10px 22px rgba(80, 150, 170, 0.2);
+}
+
+.recommended-section .product button {
+  border-radius: 20px;
+}
+
+@media (max-width: 600px) {
+  .recommended-section {
+    margin: 20px 10px;
+    padding: 24px 12px;
+  }
+
+  .recommended-section h2 {
+    font-size: 23px;
+  }
+}
+
 </style>
   <link rel="stylesheet"
   href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
