@@ -18,6 +18,8 @@ label{font-weight:bold;font-size:14px}
 button{background:#318ac7;color:white;border:0;border-radius:9px;padding:11px 17px;cursor:pointer;margin:4px}
 button.secondary{background:#718096}
 button.danger{background:#d9534f}
+button.success{background:#269b63}
+button:disabled{opacity:.55;cursor:not-allowed}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{border:1px solid #e5edf3;border-radius:12px;padding:14px;margin:12px 0;display:flex;gap:12px;align-items:center}
 .item img{width:75px;height:75px;object-fit:cover;border-radius:10px}
@@ -25,7 +27,10 @@ button.danger{background:#d9534f}
 #dashboard{display:none}
 #message{white-space:pre-wrap;color:#d9534f}
 small{color:#718096}
-@media(max-width:550px){.row{grid-template-columns:1fr}.item{align-items:flex-start}}
+.modal-bg{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px}
+.modal{background:white;padding:22px;border-radius:16px;width:100%;max-width:420px}
+.status-paid{color:#269b63;font-weight:bold}
+@media(max-width:550px){.row{grid-template-columns:1fr}.item{align-items:flex-start;flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -48,6 +53,7 @@ small{color:#718096}
   </section>
 
   <section id="dashboard">
+
     <div class="card">
       <h2>📦 เพิ่มสินค้าใหม่</h2>
       <form id="productForm">
@@ -97,16 +103,18 @@ small{color:#718096}
       <h2>🛍️ จัดการสินค้า</h2>
       <button onclick="loadProducts()">รีเฟรชรายการ</button>
       <div id="productList">กำลังโหลดสินค้า...</div>
-   <div class="card">
+    </div>
+
+    <div class="card">
       <h2>📦 รายการคำสั่งซื้อ</h2>
       <button onclick="loadOrders()">รีเฟรชออเดอร์</button>
-     <button id="syncLoyverseButton" onclick="syncLoyverseStock()">
-  🔄 ซิงก์สต็อกจาก Loyverse
-</button>
-
-<p id="syncLoyverseMessage"></p>
+      <button id="syncLoyverseButton" onclick="syncLoyverseStock()">
+        🔄 ซิงก์สต็อกจาก Loyverse
+      </button>
+      <p id="syncLoyverseMessage"></p>
       <div id="orderList">กำลังโหลดออเดอร์...</div>
     </div>
+
   </section>
 
   <p id="message"></p>
@@ -127,16 +135,17 @@ function safe(value){
 
 async function checkAdmin(){
   const {data:{session}}=await db.auth.getSession();
-  if(!session){showLogin();return}
+
+  if(!session){
+    showLogin();
+    return;
+  }
+
   const {data,error}=await db.from("admins")
-    .select("user_id").eq("user_id",session.user.id).maybeSingle();
-  console.log("ADMIN CHECK:", {
-  email: session.user.email,
-  userId: session.user.id,
-  data,
-  error
-});
- 
+    .select("user_id")
+    .eq("user_id",session.user.id)
+    .maybeSingle();
+
   if(error || !data){
     await db.auth.signOut();
     showLogin();
@@ -144,6 +153,7 @@ async function checkAdmin(){
       "บัญชีนี้ไม่มีสิทธิ์แอดมิน กรุณาตรวจสอบการตั้งค่า";
     return;
   }
+
   showDashboard();
 }
 
@@ -160,13 +170,21 @@ function showDashboard(){
   loadProducts();
   loadOrders();
 }
+
 async function login(){
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
   const msg=document.getElementById("loginMessage");
+
   msg.textContent="กำลังเข้าสู่ระบบ...";
+
   const {error}=await db.auth.signInWithPassword({email,password});
-  if(error){msg.textContent="เข้าสู่ระบบไม่สำเร็จ: "+error.message;return}
+
+  if(error){
+    msg.textContent="เข้าสู่ระบบไม่สำเร็จ: "+error.message;
+    return;
+  }
+
   await checkAdmin();
 }
 
@@ -175,30 +193,27 @@ async function logout(){
   showLogin();
 }
 
-
-
 async function loadProducts(){
-  const list = document.getElementById("productList");
-  list.textContent = "กำลังโหลดสินค้า...";
+  const list=document.getElementById("productList");
+  list.textContent="กำลังโหลดสินค้า...";
 
-  const {data, error} = await db
-    .from("products")
+  const {data,error}=await db.from("products")
     .select("*")
-    .order("created_at", {ascending:false});
+    .order("created_at",{ascending:false});
 
   if(error){
-    list.textContent = "โหลดสินค้าไม่สำเร็จ: " + error.message;
+    list.textContent="โหลดสินค้าไม่สำเร็จ: "+error.message;
     return;
   }
 
-  products = data || [];
+  products=data||[];
 
   if(!products.length){
-    list.textContent = "ยังไม่มีสินค้า";
+    list.textContent="ยังไม่มีสินค้า";
     return;
   }
 
-  list.innerHTML = products.map(p => `
+  list.innerHTML=products.map(p=>`
     <div class="item">
       ${p.image_url
         ? `<img src="${safe(p.image_url)}" alt="">`
@@ -219,188 +234,316 @@ async function loadProducts(){
 }
 
 async function syncLoyverseStock(){
-  const button = document.getElementById("syncLoyverseButton");
-  const message = document.getElementById("syncLoyverseMessage");
+  const button=document.getElementById("syncLoyverseButton");
+  const message=document.getElementById("syncLoyverseMessage");
 
-  button.disabled = true;
-  message.style.color = "#718096";
-  message.textContent = "กำลังซิงก์สต็อกจาก Loyverse...";
+  button.disabled=true;
+  message.style.color="#718096";
+  message.textContent="กำลังซิงก์สต็อกจาก Loyverse...";
 
-  try {
-    const { data: { session } } = await db.auth.getSession();
+  try{
+    const {data:{session}}=await db.auth.getSession();
 
-    if (!session) {
-      throw new Error("กรุณาเข้าสู่ระบบแอดมินใหม่");
-    }
+    if(!session)throw new Error("กรุณาเข้าสู่ระบบแอดมินใหม่");
 
-    const { data, error } = await db.functions.invoke(
+    const {data,error}=await db.functions.invoke(
       "loyverse-sync",
-      { body: {} }
+      {body:{}}
     );
 
-    if (error) throw error;
-    if (!data || !data.success) {
-      throw new Error(data?.error || "ซิงก์ไม่สำเร็จ");
+    if(error)throw error;
+    if(!data||!data.success){
+      throw new Error(data?.error||"ซิงก์ไม่สำเร็จ");
     }
 
     await loadProducts();
 
-    message.style.color = "green";
-    message.textContent =
+    message.style.color="green";
+    message.textContent=
       `ซิงก์สำเร็จ! อัปเดต ${data.updated_count} รายการ | ข้าม ${data.skipped_count} รายการ`;
 
-   } catch (error) {
-    let detail = error.message || String(error);
+  }catch(error){
+    let detail=error.message||String(error);
 
-    if (error.context) {
-      try {
-        const response = error.context.clone();
-        const result = await response.json();
-        detail = result.error || JSON.stringify(result);
-      } catch (_) {}
+    if(error.context){
+      try{
+        const response=error.context.clone();
+        const result=await response.json();
+        detail=result.error||JSON.stringify(result);
+      }catch(_){}
     }
 
-    console.error("LOYVERSE SYNC ERROR:", error);
+    console.error("LOYVERSE SYNC ERROR:",error);
+    message.style.color="#d9534f";
+    message.textContent="ซิงก์ไม่สำเร็จ: "+detail;
 
-    message.style.color = "#d9534f";
-    message.textContent = "ซิงก์ไม่สำเร็จ: " + detail;
-  } finally {
-    button.disabled = false;
+  }finally{
+    button.disabled=false;
   }
 }
 
 async function loadOrders(){
-  const list = document.getElementById("orderList");
-  list.textContent = "กำลังโหลดออเดอร์...";
+  const list=document.getElementById("orderList");
+  list.textContent="กำลังโหลดออเดอร์...";
 
-  const {data, error} = await db
-    .from("orders")
+  const {data,error}=await db.from("orders")
     .select("*")
-    .order("created_at", {ascending:false});
+    .order("created_at",{ascending:false});
 
   if(error){
-    list.textContent = "โหลดออเดอร์ไม่สำเร็จ: " + error.message;
+    list.textContent="โหลดออเดอร์ไม่สำเร็จ: "+error.message;
     return;
   }
 
-  if(!data || data.length === 0){
-    list.textContent = "ยังไม่มีคำสั่งซื้อ 🐾";
+  if(!data||data.length===0){
+    list.textContent="ยังไม่มีคำสั่งซื้อ 🐾";
     return;
   }
 
-  list.innerHTML = data.map(order => `
-    <div class="item">
-      <div class="item-info">
-        <strong>${safe(order.order_code || "ไม่มีเลขออเดอร์")}</strong>
-        <div>ลูกค้า: ${safe(order.customer_name)}</div>
-        <div>
-  📅 วันที่สั่งซื้อ:
-  ${new Date(order.created_at).toLocaleString("th-TH", {
-    dateStyle: "long",
-    timeStyle: "short"
-  })}
-</div>
-       <div>โทร: ${safe(order.phone)}</div>
-       <div>LINE: ${safe(order.customer_line || "ไม่ได้ระบุ")}</div>
-<div>ที่อยู่จัดส่ง: ${safe(order.address || "ไม่มีข้อมูล")}</div>
+  list.innerHTML=data.map(order=>{
+    const paid=order.payment_status==="paid";
+    const cancelled=["cancelled","canceled"].includes(order.status);
 
-${order.fulfillment === "delivery" &&
-  order.delivery_latitude != null &&
-  order.delivery_longitude != null
-  ? `<div>
-      📍 <a href="https://www.google.com/maps?q=${encodeURIComponent(order.delivery_latitude)},${encodeURIComponent(order.delivery_longitude)}" target="_blank" rel="noopener">
-        เปิดตำแหน่งจัดส่งใน Google Maps
-      </a>
-    </div>`
-  : ""}
+    return `
+      <div class="item">
+        <div class="item-info">
 
-<div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
-<small>
-  ${safe(order.fulfillment)} |
-  ${safe(order.status || "รอดำเนินการ")} |
-  ชำระเงิน: ${safe(order.payment_status || "รอตรวจสอบ")}
-</small>
-<p>
+          <strong>${safe(order.order_code||"ไม่มีเลขออเดอร์")}</strong>
 
-<button onclick="viewOrder('${order.id}')">
-  ดูรายละเอียดสินค้า
-</button>
-${order.payment_slip_path
-  ? `<button onclick="viewPaymentSlip('${order.id}')">
-       📎 ดูสลิปการโอนเงิน
-     </button>`
-  : `<small style="color:#999;">ยังไม่มีสลิปแนบ</small>`
+          <div>ลูกค้า: ${safe(order.customer_name)}</div>
+
+          <div>
+            📅 วันที่สั่งซื้อ:
+            ${new Date(order.created_at).toLocaleString("th-TH",{
+              dateStyle:"long",
+              timeStyle:"short"
+            })}
+          </div>
+
+          <div>โทร: ${safe(order.phone)}</div>
+          <div>LINE: ${safe(order.customer_line||"ไม่ได้ระบุ")}</div>
+          <div>ที่อยู่จัดส่ง: ${safe(order.address||"ไม่มีข้อมูล")}</div>
+
+          ${order.fulfillment==="delivery" &&
+            order.delivery_latitude!=null &&
+            order.delivery_longitude!=null
+            ? `<div>
+                📍 <a href="https://www.google.com/maps?q=${encodeURIComponent(order.delivery_latitude)},${encodeURIComponent(order.delivery_longitude)}" target="_blank" rel="noopener">
+                  เปิดตำแหน่งจัดส่งใน Google Maps
+                </a>
+              </div>`
+            : ""}
+
+          <div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
+
+          <small>
+            ${safe(order.fulfillment)} |
+            ${safe(order.status||"รอดำเนินการ")} |
+            ชำระเงิน: ${safe(order.payment_status||"รอตรวจสอบ")}
+          </small>
+
+          ${paid
+            ? `<div class="status-paid">
+                ✓ รับชำระแล้ว (${safe(order.payment_method||"ไม่ระบุ")})
+                ${order.loyverse_receipt_number
+                  ? `<br>🧾 ใบเสร็จ Loyverse: ${safe(order.loyverse_receipt_number)}`
+                  : ""}
+              </div>`
+            : `<div style="color:#c17b20;font-weight:bold;margin-top:8px;">
+                ⏳ รอการยืนยันชำระเงิน
+              </div>`}
+
+          <p>
+            <button onclick="viewOrder('${order.id}')">
+              ดูรายละเอียดสินค้า
+            </button>
+
+            ${order.payment_slip_path
+              ? `<button onclick="viewPaymentSlip('${order.id}')">
+                   📎 ดูสลิปการโอนเงิน
+                 </button>`
+              : `<small style="color:#999;">ยังไม่มีสลิปแนบ</small>`}
+
+            ${!paid&&!cancelled
+              ? `<button class="success" onclick="choosePaymentMethod('${order.id}')">
+                   ✓ ยืนยันรับชำระเงิน
+                 </button>`
+              : ""}
+
+            ${order.fulfillment==="delivery"&&order.status!=="delivered"
+              ? `<button onclick="markAsDelivered('${order.id}')">
+                   🚚 จัดส่งแล้ว
+                 </button>`
+              : order.status==="delivered"
+                ? `<div style="color:green;font-weight:bold;">
+                     ✓ จัดส่งสำเร็จแล้ว
+                     <br>
+                     ${order.delivered_at
+                       ? new Date(order.delivered_at).toLocaleString("th-TH")
+                       : ""}
+                   </div>`
+                : ""}
+          </p>
+
+          ${order.loyverse_sync_status==="error"
+            ? `<small style="color:#d9534f;">
+                ปัญหาการเชื่อมต่อ Loyverse: ${safe(order.loyverse_sync_error||"ไม่ทราบสาเหตุ")}
+              </small>`
+            : ""}
+
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
-${order.fulfillment === "delivery" && order.status !== "delivered"
-  ? `<button onclick="markAsDelivered('${order.id}')">
-       🚚 จัดส่งแล้ว
-     </button>`
-  : order.status === "delivered"
-    ? `<div style="color:green;font-weight:bold;">
-         ✓ จัดส่งสำเร็จแล้ว
-         <br>
-         ${order.delivered_at
-           ? new Date(order.delivered_at).toLocaleString("th-TH")
-           : ""}
-       </div>`
-    : ""}
+function choosePaymentMethod(orderId){
+  const old=document.getElementById("paymentModal");
+  if(old)old.remove();
 
-</p>
-</div>
-</div>
-`).join("");
+  document.body.insertAdjacentHTML("beforeend",`
+    <div class="modal-bg" id="paymentModal">
+      <div class="modal">
+        <h2>💰 ยืนยันรับชำระเงิน</h2>
+        <p>เลือกวิธีชำระเงินของออเดอร์นี้</p>
+
+        <button class="success" style="width:100%;padding:14px"
+          onclick="confirmPayment('${orderId}','เงินสด')">
+          💵 เงินสด
+        </button>
+
+        <button style="width:100%;padding:14px"
+          onclick="confirmPayment('${orderId}','โอนเงิน')">
+          📱 โอนเงิน
+        </button>
+
+        <button class="secondary" style="width:100%"
+          onclick="document.getElementById('paymentModal').remove()">
+          ยกเลิก
+        </button>
+
+        <p id="paymentMessage"></p>
+      </div>
+    </div>
+  `);
 }
+
+async function confirmPayment(orderId,paymentMethod){
+  const message=document.getElementById("paymentMessage");
+  const buttons=document.querySelectorAll("#paymentModal button");
+
+  if(!confirm(
+    `ยืนยันรับชำระเงินด้วยวิธี "${paymentMethod}" ใช่ไหม?\\nระบบจะสร้างใบเสร็จใน Loyverse`
+  )){
+    return;
+  }
+
+  buttons.forEach(button=>button.disabled=true);
+  message.style.color="#718096";
+  message.textContent="กำลังยืนยันการชำระเงินและส่งข้อมูลไป Loyverse...";
+
+  try{
+    const {data:{session}}=await db.auth.getSession();
+
+    if(!session)throw new Error("กรุณาเข้าสู่ระบบแอดมินใหม่");
+
+    const {data,error}=await db.functions.invoke(
+      "loyverse-confirm-payment",
+      {
+        body:{
+          order_id:orderId,
+          payment_method:paymentMethod
+        }
+      }
+    );
+
+    if(error){
+      let detail=error.message||String(error);
+
+      if(error.context){
+        try{
+          const response=error.context.clone();
+          const result=await response.json();
+          detail=result.error||result.message||JSON.stringify(result);
+        }catch(_){}
+      }
+
+      throw new Error(detail);
+    }
+
+    if(!data||!data.success){
+      throw new Error(data?.error||"ยืนยันชำระเงินไม่สำเร็จ");
+    }
+
+    const modal=document.getElementById("paymentModal");
+    if(modal)modal.remove();
+
+    alert(
+      `ยืนยันรับชำระเงินสำเร็จ 💙\\n`+
+      `วิธีชำระเงิน: ${paymentMethod}\\n`+
+      `เลขใบเสร็จ Loyverse: ${data.receipt_number||"ตรวจสอบใน Loyverse"}`
+    );
+
+    await loadOrders();
+
+  }catch(error){
+    console.error("CONFIRM PAYMENT ERROR:",error);
+
+    message.style.color="#d9534f";
+    message.textContent="ไม่สำเร็จ: "+error.message+
+      "\\nอย่ากดซ้ำทันที หากไม่แน่ใจว่า Loyverse สร้างใบเสร็จแล้วหรือยัง ให้ตรวจสอบใน Loyverse ก่อน";
+
+    buttons.forEach(button=>button.disabled=false);
+  }
+}
+
 async function viewPaymentSlip(orderId){
+  const newTab=window.open("about:blank","_blank");
 
-  const newTab = window.open("about:blank", "_blank");
-
-  const {data: order, error: orderError} = await db
+  const {data:order,error:orderError}=await db
     .from("orders")
     .select("payment_slip_path")
-    .eq("id", orderId)
+    .eq("id",orderId)
     .single();
 
-  if(orderError || !order.payment_slip_path){
-    if(newTab) newTab.close();
+  if(orderError||!order.payment_slip_path){
+    if(newTab)newTab.close();
     alert("ไม่พบข้อมูลสลิปการโอนเงิน");
     return;
   }
 
-  const {data, error} = await db.storage
+  const {data,error}=await db.storage
     .from("payment-slips")
-    .createSignedUrl(order.payment_slip_path, 60);
+    .createSignedUrl(order.payment_slip_path,60);
 
   if(error){
-    if(newTab) newTab.close();
-    alert("เปิดสลิปไม่สำเร็จ: " + error.message);
+    if(newTab)newTab.close();
+    alert("เปิดสลิปไม่สำเร็จ: "+error.message);
     return;
   }
 
-  if(newTab){
-    newTab.location.href = data.signedUrl;
-  }
+  if(newTab)newTab.location.href=data.signedUrl;
 }
-async function markAsDelivered(orderId){
-  const confirmed = confirm("ยืนยันว่าออเดอร์นี้จัดส่งสำเร็จแล้วใช่ไหม?");
-  if(!confirmed) return;
 
-  const {data, error} = await db
-    .from("orders")
+async function markAsDelivered(orderId){
+  const confirmed=confirm("ยืนยันว่าออเดอร์นี้จัดส่งสำเร็จแล้วใช่ไหม?");
+  if(!confirmed)return;
+
+  const {data,error}=await db.from("orders")
     .update({
-      status: "delivered",
-      delivered_at: new Date().toISOString()
+      status:"delivered",
+      delivered_at:new Date().toISOString()
     })
-    .eq("id", orderId)
-    .neq("status", "delivered")
+    .eq("id",orderId)
+    .neq("status","delivered")
     .select();
 
   if(error){
-    alert("เปลี่ยนสถานะไม่สำเร็จ: " + error.message);
+    alert("เปลี่ยนสถานะไม่สำเร็จ: "+error.message);
     return;
   }
 
-  if(!data || data.length === 0){
+  if(!data||data.length===0){
     alert("ออเดอร์นี้จัดส่งสำเร็จไปแล้ว");
     return;
   }
@@ -409,49 +552,46 @@ async function markAsDelivered(orderId){
   loadOrders();
 }
 
-
 async function viewOrder(orderId){
-  const {data, error} = await db
-    .from("order_items")
+  const {data,error}=await db.from("order_items")
     .select("*")
-    .eq("order_id", orderId);
+    .eq("order_id",orderId);
 
   if(error){
-    alert("โหลดรายละเอียดไม่สำเร็จ: " + error.message);
+    alert("โหลดรายละเอียดไม่สำเร็จ: "+error.message);
     return;
   }
 
-  if(!data || data.length === 0){
+  if(!data||data.length===0){
     alert("ไม่พบรายการสินค้าในออเดอร์นี้");
     return;
   }
 
-  const productIds = data.map(item => item.product_id).filter(Boolean);
+  const productIds=data.map(item=>item.product_id).filter(Boolean);
 
-  const {data: productsData, error: productsError} = await db
+  const {data:productsData,error:productsError}=await db
     .from("products")
-    .select("id, image_url")
-    .in("id", productIds);
+    .select("id,image_url")
+    .in("id",productIds);
 
   if(productsError){
-    alert("โหลดรูปสินค้าไม่สำเร็จ: " + productsError.message);
+    alert("โหลดรูปสินค้าไม่สำเร็จ: "+productsError.message);
     return;
   }
 
-  const productImages = {};
-  (productsData || []).forEach(product => {
-    productImages[product.id] = product.image_url;
+  const productImages={};
+  (productsData||[]).forEach(product=>{
+    productImages[product.id]=product.image_url;
   });
 
-  const details = data.map(item => {
-    const img = productImages[item.product_id];
+  const details=data.map(item=>{
+    const img=productImages[item.product_id];
 
     return `
       <div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;">
         ${img
           ? `<img src="${safe(img)}" style="width:85px;height:85px;object-fit:cover;border-radius:12px;">`
-          : `<div style="width:85px;height:85px;background:#eee;border-radius:12px;display:grid;place-items:center;">🐾</div>`
-        }
+          : `<div style="width:85px;height:85px;background:#eee;border-radius:12px;display:grid;place-items:center;">🐾</div>`}
         <div>
           <strong>${safe(item.product_name)}</strong>
           <div>จำนวน ${Number(item.quantity)} ชิ้น</div>
@@ -462,15 +602,15 @@ async function viewOrder(orderId){
     `;
   }).join("");
 
-  const oldModal = document.getElementById("orderDetailModal");
-  if(oldModal) oldModal.remove();
+  const oldModal=document.getElementById("orderDetailModal");
+  if(oldModal)oldModal.remove();
 
-  document.body.insertAdjacentHTML("beforeend", `
-    <div id="orderDetailModal" style="position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px;">
-      <div style="background:white;padding:20px;border-radius:16px;width:100%;max-width:500px;max-height:85vh;overflow:auto;">
+  document.body.insertAdjacentHTML("beforeend",`
+    <div id="orderDetailModal" class="modal-bg">
+      <div class="modal" style="max-width:500px;max-height:85vh;overflow:auto;">
         <h2>🛍️ รายละเอียดสินค้า</h2>
         ${details}
-        <button onclick="document.getElementById('orderDetailModal').remove()" style="margin-top:15px;padding:10px 20px;border:0;border-radius:10px;cursor:pointer;">
+        <button onclick="document.getElementById('orderDetailModal').remove()" style="margin-top:15px;">
           ปิด
         </button>
       </div>
@@ -478,34 +618,43 @@ async function viewOrder(orderId){
   `);
 }
 
-  
 async function saveImage(file){
   if(!file)return null;
   if(file.size>5*1024*1024)throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type))
+
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
     throw new Error("รองรับเฉพาะ JPG, PNG และ WEBP");
+  }
 
   const ext=file.name.split(".").pop().toLowerCase();
   const path=crypto.randomUUID()+"."+ext;
+
   const {error}=await db.storage.from("product-images")
     .upload(path,file,{upsert:false,contentType:file.type});
+
   if(error)throw error;
+
   return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
 }
 
 document.getElementById("productForm").addEventListener("submit",async e=>{
   e.preventDefault();
+
   const button=document.getElementById("saveButton");
   const msg=document.getElementById("formMessage");
+
   button.disabled=true;
   msg.textContent="กำลังบันทึก...";
 
   try{
     const id=document.getElementById("productId").value;
     const file=document.getElementById("image").files[0];
+
     let image_url=null;
-    if(file)image_url=await saveImage(file);
-    else if(id){
+
+    if(file){
+      image_url=await saveImage(file);
+    }else if(id){
       image_url=products.find(p=>p.id===id)?.image_url||null;
     }
 
@@ -518,21 +667,26 @@ document.getElementById("productForm").addEventListener("submit",async e=>{
       emoji:document.getElementById("emoji").value.trim()||"🐾",
       active:true
     };
+
     if(image_url)payload.image_url=image_url;
 
     let result;
+
     if(id){
       result=await db.from("products").update(payload).eq("id",id);
     }else{
       result=await db.from("products").insert(payload);
     }
+
     if(result.error)throw result.error;
 
     msg.textContent="บันทึกสินค้าเรียบร้อยแล้ว 💙";
     resetForm();
     await loadProducts();
+
   }catch(error){
     msg.textContent="บันทึกไม่สำเร็จ: "+error.message;
+
   }finally{
     button.disabled=false;
   }
@@ -541,6 +695,7 @@ document.getElementById("productForm").addEventListener("submit",async e=>{
 function editProduct(id){
   const p=products.find(x=>x.id===id);
   if(!p)return;
+
   document.getElementById("productId").value=p.id;
   document.getElementById("name").value=p.name||"";
   document.getElementById("category").value=p.category||"";
@@ -550,6 +705,7 @@ function editProduct(id){
   document.getElementById("emoji").value=p.emoji||"🐾";
   document.getElementById("image").value="";
   document.getElementById("saveButton").textContent="บันทึกการแก้ไข";
+
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -562,8 +718,16 @@ function resetForm(){
 
 async function toggleProduct(id,active){
   if(!confirm(active?"เปิดขายสินค้านี้?":"ปิดการขายสินค้านี้?"))return;
-  const {error}=await db.from("products").update({active}).eq("id",id);
-  if(error){alert("แก้ไขไม่สำเร็จ: "+error.message);return}
+
+  const {error}=await db.from("products")
+    .update({active})
+    .eq("id",id);
+
+  if(error){
+    alert("แก้ไขไม่สำเร็จ: "+error.message);
+    return;
+  }
+
   await loadProducts();
 }
 
