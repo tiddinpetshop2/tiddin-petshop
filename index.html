@@ -721,6 +721,7 @@ function showAllProducts(){
   renderProducts();
 }
 
+
 function renderProducts(){
   const message = document.getElementById("message");
   const list = document.getElementById("productList");
@@ -757,6 +758,27 @@ function renderProducts(){
   list.innerHTML = filteredProducts.map(p => {
     const category = categories.find(c => c.id === p.category_id);
 
+    const hasSale = p.sale_price !== null &&
+      p.sale_price !== "" &&
+      Number(p.sale_price) > 0 &&
+      Number(p.sale_price) < Number(p.price);
+
+    const priceHTML = hasSale
+      ? `
+        <div class="price">
+          <span style="text-decoration:line-through;color:#aaa;font-size:15px;">
+            ${Number(p.price).toLocaleString("th-TH")} บาท
+          </span>
+          <strong style="display:block;color:#e58bab;font-size:23px;">
+            🔥 ${Number(p.sale_price).toLocaleString("th-TH")} บาท
+          </strong>
+          <span style="background:#ffe2ed;color:#d65d8c;padding:3px 10px;border-radius:20px;font-size:12px;">
+            SALE ลดราคา
+          </span>
+        </div>
+      `
+      : `<div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>`;
+
     return `
       <div class="product">
         ${p.image_url
@@ -765,7 +787,7 @@ function renderProducts(){
         <h3>${escapeHTML(p.name)}</h3>
         <p>${escapeHTML(category?.name || p.category || "")}</p>
         <p>${escapeHTML(p.description || "")}</p>
-        <div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>
+        ${priceHTML}
         <p>${Number(p.stock)>0 ? "มีสินค้า" : "สินค้าหมด"}</p>
         <button onclick="addCart('${p.id}')" ${Number(p.stock)<=0?"disabled":""}>
           เพิ่มลงตะกร้า
@@ -773,14 +795,6 @@ function renderProducts(){
       </div>
     `;
   }).join("");
-}
-
-
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",
-    '"':"&quot;","'":"&#39;"
-  })[c]);
 }
 
 
