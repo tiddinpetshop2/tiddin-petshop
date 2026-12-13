@@ -247,6 +247,7 @@ async function loadOrders(){
   })}
 </div>
        <div>โทร: ${safe(order.phone)}</div>
+       <div>LINE: ${safe(order.customer_line || "ไม่ได้ระบุ")}</div>
 <div>ที่อยู่จัดส่ง: ${safe(order.address || "ไม่มีข้อมูล")}</div>
 
 ${order.fulfillment === "delivery" &&
