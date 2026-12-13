@@ -176,6 +176,12 @@ footer{text-align:center;background:#dff2ff;padding:20px}
   <img src="banner.png" alt="TIDDIN PETSHOP">
 </div>
 
+<section id="recommended" class="recommended-section">
+  <h2>⭐ สินค้าแนะนำ</h2>
+  <p>สินค้าที่เราอยากแนะนำให้คุณ 🐾</p>
+  <div class="products" id="recommendedProducts"></div>
+</section>
+
 <main>
   <section id="order-check" class="contact">
   <h2>📦 ตรวจสอบสถานะคำสั่งซื้อ</h2>
@@ -443,7 +449,7 @@ async function loadProducts(){
 
   const {data,error} = await db
     .from("products")
-    .select("id,name,category,category_id,description,price,stock,emoji,image_url")
+    .select("id,name,category,category_id,description,price,stock,emoji,image_url,is_recommended")
     .eq("active",true)
     .order("created_at",{ascending:false});
 
@@ -453,6 +459,7 @@ async function loadProducts(){
   }
 
   products = data || [];
+  renderRecommendedProducts();
   selectedCategoryId = null;
   renderProducts();
 }
@@ -499,7 +506,39 @@ function selectMainCategory(id){
 
   renderProducts();
 }
+function renderRecommendedProducts(){
+  const section = document.getElementById("recommended");
+  const list = document.getElementById("recommendedProducts");
 
+  const recommended = products.filter(p => p.is_recommended === true);
+
+  if(recommended.length === 0){
+    section.style.display = "none";
+    return;
+  }
+
+  section.style.display = "block";
+
+  list.innerHTML = recommended.map(p => {
+    const category = categories.find(c => c.id === p.category_id);
+
+    return `
+      <div class="product">
+        ${p.image_url
+          ? `<img src="${p.image_url}" alt="${escapeHTML(p.name)}">`
+          : `<div class="emoji">${escapeHTML(p.emoji || "🐾")}</div>`}
+        <h3>${escapeHTML(p.name)}</h3>
+        <p>${escapeHTML(category?.name || p.category || "")}</p>
+        <p>${escapeHTML(p.description || "")}</p>
+        <div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>
+        <p>${Number(p.stock)>0 ? "มีสินค้า" : "สินค้าหมด"}</p>
+        <button onclick="addCart('${p.id}')" ${Number(p.stock)<=0?"disabled":""}>
+          เพิ่มลงตะกร้า
+        </button>
+      </div>
+    `;
+  }).join("");
+}
 function selectCategory(id){
   selectedCategoryId = id;
 
