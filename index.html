@@ -130,11 +130,38 @@ footer{text-align:center;background:#dff2ff;padding:20px}
       <button onclick="closeCheckout()">✕</button>
     </div>
 
-    <label>ชื่อ-นามสกุล</label>
-    <input id="customerName" type="text" placeholder="กรอกชื่อ-นามสกุล" required>
+<div style="margin-bottom:15px;">
+  <label style="display:block;margin-bottom:6px;">ชื่อ-นามสกุล</label>
+  <input
+    id="customerName"
+    type="text"
+    placeholder="กรอกชื่อ-นามสกุล"
+    required
+    style="width:100%;box-sizing:border-box;padding:12px;"
+  >
+</div>
 
-    <label>เบอร์โทรศัพท์</label>
-    <input id="customerPhone" type="tel" placeholder="กรอกเบอร์โทรศัพท์" required>
+<div style="margin-bottom:15px;">
+  <label style="display:block;margin-bottom:6px;">เบอร์โทรศัพท์</label>
+  <input
+    id="customerPhone"
+    type="tel"
+    placeholder="กรอกเบอร์โทรศัพท์"
+    required
+    style="width:100%;box-sizing:border-box;padding:12px;"
+  >
+</div>
+
+<div style="margin-bottom:15px;">
+  <label style="display:block;margin-bottom:6px;">ชื่อ LINE</label>
+  <input
+    id="customerLine"
+    type="text"
+    placeholder="กรอกชื่อ LINE สำหรับติดต่อกลับ"
+    required
+    style="width:100%;box-sizing:border-box;padding:12px;"
+  >
+</div>
 
     <label>วิธีรับสินค้า</label>
     <select id="fulfillment" onchange="toggleAddress()">
@@ -425,6 +452,7 @@ function toggleAddress(){
 async function submitCheckout(){
   const name = document.getElementById("customerName").value.trim();
   const phone = document.getElementById("customerPhone").value.trim();
+  const customerLine = document.getElementById("customerLine").value.trim();
   const method = document.getElementById("fulfillment").value;
   const address = document.getElementById("customerAddress").value.trim();
   const note = document.getElementById("customerNote").value.trim();
@@ -485,6 +513,7 @@ async function submitCheckout(){
   }
   
   const orderData = {
+    customer_line: customerLine,
     customer_name: name,
     phone: phone,
     fulfillment: method,
