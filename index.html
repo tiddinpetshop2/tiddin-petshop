@@ -196,6 +196,18 @@ footer{text-align:center;background:#dff2ff;padding:20px}
   <p style="font-size:13px;color:#777;">
     กรุณาตรวจสอบชื่อผู้รับเงินก่อนชำระ
   </p>
+  <div style="margin-top:15px;">
+  <label for="paymentSlip" style="display:block;margin-bottom:8px;">
+    📎 แนบสลิปการโอนเงิน
+  </label>
+
+  <input
+    type="file"
+    id="paymentSlip"
+    accept="image/*"
+    style="width:100%;"
+  >
+</div>
 </div>
 
 <label style="display:block; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:15px;">
@@ -451,6 +463,27 @@ async function submitCheckout(){
     return;
   }
 
+    const paymentMethod = document.querySelector(
+    'input[name="paymentMethod"]:checked'
+  )?.value;
+
+  const slipFile = document.getElementById("paymentSlip")?.files?.[0] || null;
+
+  if(paymentMethod === "scan" && !slipFile){
+    alert("กรุณาแนบสลิปการโอนเงินก่อนยืนยันคำสั่งซื้อ");
+    return;
+  }
+
+  if(slipFile && !slipFile.type.startsWith("image/")){
+    alert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+    return;
+  }
+
+  if(slipFile && slipFile.size > 5 * 1024 * 1024){
+    alert("รูปสลิปต้องมีขนาดไม่เกิน 5 MB");
+    return;
+  }
+  
   const orderData = {
     customer_name: name,
     phone: phone,
@@ -480,7 +513,48 @@ async function submitCheckout(){
       alert("บันทึกคำสั่งซื้อไม่สำเร็จ: " + error.message);
       return;
     }
+// อัปโหลดสลิป เมื่อเลือกสแกนจ่าย
+if(paymentMethod === "scan" && slipFile){
 
+  const extension = slipFile.name.split(".").pop().toLowerCase();
+  const filePath = `${data.id}/${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await db.storage
+    .from("payment-slips")
+    .upload(filePath, slipFile, {
+      contentType: slipFile.type,
+      upsert: false
+    });
+
+  if(uploadError){
+    console.error(uploadError);
+    alert(
+      "สร้างคำสั่งซื้อแล้ว แต่แนบสลิปไม่สำเร็จ\n" +
+      "รหัสออเดอร์: " + data.order_code +
+      "\nกรุณาติดต่อร้านเพื่อส่งสลิป"
+    );
+  } else {
+
+    const { error: saveError } = await db.rpc(
+      "attach_payment_slip",
+      {
+        p_order_id: data.id,
+        p_phone: phone,
+        p_path: filePath
+      }
+    );
+
+    if(saveError){
+      console.error(saveError);
+      alert(
+        "อัปโหลดสลิปแล้ว แต่บันทึกข้อมูลไม่สำเร็จ\n" +
+        "รหัสออเดอร์: " + data.order_code +
+        "\nกรุณาติดต่อร้าน"
+      );
+    }
+  }
+}
+    
 const receiptItems = cart.map(item => ({
   name: item.name,
   price: Number(item.price),
@@ -530,6 +604,7 @@ function showReceipt(data, customer, phone, method, address, note, items){
     <p><b>ชื่อลูกค้า:</b> ${escapeHTML(customer)}</p>
     <p><b>เบอร์โทร:</b> ${escapeHTML(phone)}</p>
     <p><b>วิธีรับสินค้า:</b> ${method === "delivery" ? "จัดส่ง" : "รับสินค้าเอง"}</p>
+    <p><b>วิธีชำระเงิน:</b> ${document.querySelector('input[name="paymentMethod"]:checked')?.value === "scan" ? "สแกน QR PromptPay" : "เงินสด"}</p>
 
     ${method === "delivery" ? `<p><b>ที่อยู่:</b> ${escapeHTML(address)}</p>` : ""}
     ${note ? `<p><b>หมายเหตุ:</b> ${escapeHTML(note)}</p>` : ""}
