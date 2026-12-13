@@ -66,6 +66,80 @@ footer{text-align:center;background:#dff2ff;padding:20px}
   font-family: 'Mali', sans-serif !important;
 }
 
+/* แถบหมวดหมู่สินค้า */
+.category-navigation {
+  background: #fff;
+  padding: 12px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.category-menu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.category-navigation button,
+.category-menu button,
+.subcategory-menu button {
+  border: 1px solid #dce5e8;
+  background: #f7fbfc;
+  color: #344b55;
+  padding: 10px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.category-navigation button:hover,
+.category-menu button:hover,
+.subcategory-menu button:hover {
+  background: #dff3f5;
+  border-color: #83cbd2;
+}
+
+.category-navigation button.active,
+.category-menu button.active,
+.subcategory-menu button.active {
+  background: #bce8eb;
+  border-color: #71bdc5;
+  font-weight: bold;
+}
+
+.subcategory-menu {
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #f8fcfc;
+  overflow-x: auto;
+  white-space: nowrap;
+  border-bottom: 1px solid #eee;
+}
+
+@media (max-width: 600px) {
+  .category-navigation {
+    padding: 10px;
+  }
+
+  .subcategory-menu {
+    padding: 10px;
+  }
+
+  .category-navigation button,
+  .category-menu button,
+  .subcategory-menu button {
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+}
+
 </style>
   <link rel="stylesheet"
   href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
