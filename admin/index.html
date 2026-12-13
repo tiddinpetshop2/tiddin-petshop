@@ -87,23 +87,32 @@ small{color:#718096}
   </div>
 </div>
 
-<label>🔥 ราคาพิเศษ / ราคาโปรโมชั่น (บาท)<label>จำนวนสต็อก</label>
-<input
-  id="stock"
-  type="number"
-  min="0"
-  step="1"
-  value="0"
-  required
-></label>
-<input
-  id="salePrice"
-  type="number"
-  min="0"
-  step="0.01"
-  placeholder="เช่น 79 (ไม่ลดราคาให้เว้นว่าง)"
->
-<small>กรอกราคาที่ต้องการขายจริง โดยต้องต่ำกว่าราคาปกติ</small>
+
+<div style="margin-top:15px;">
+  <label for="salePrice">🔥 ราคาพิเศษ / ราคาโปรโมชั่น (บาท)</label>
+  <input
+    id="salePrice"
+    type="number"
+    min="0"
+    step="0.01"
+    placeholder="เช่น 79 (ไม่ลดราคาให้เว้นว่าง)"
+  >
+  <small>กรอกราคาที่ต้องการขายจริง โดยต้องต่ำกว่าราคาปกติ</small>
+</div>
+
+<div style="margin-top:15px;">
+  <label for="stock">📦 จำนวนสต็อกสินค้า</label>
+  <input
+    id="stock"
+    type="number"
+    min="0"
+    step="1"
+    value="0"
+    required
+  >
+  <small>กรอกจำนวนสินค้าที่มีอยู่ในร้าน</small>
+</div>
+
 
         <label>รูปภาพสินค้า</label>
         <input id="image" type="file" accept="image/png,image/jpeg,image/webp">
