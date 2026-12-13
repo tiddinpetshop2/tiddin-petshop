@@ -76,16 +76,26 @@ small{color:#718096}
         <label>รายละเอียดสินค้า</label>
         <textarea id="description" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
 
-        <div class="row">
-          <div>
-            <label>จำนวนสต็อก *</label>
-            <input id="stock" type="number" min="0" step="1" value="0" required>
-          </div>
-          <div>
-            <label>Emoji</label>
-            <input id="emoji" value="🐾">
-          </div>
-        </div>
+<div class="row">
+  <div>
+    <label>หมวดหมู่</label>
+    <input id="category" placeholder="เช่น อาหารแมว">
+  </div>
+  <div>
+    <label>ราคา (บาท) *</label>
+    <input id="price" type="number" min="0" step="0.01" required>
+  </div>
+</div>
+
+<label>🔥 ราคาพิเศษ / ราคาโปรโมชั่น (บาท)</label>
+<input
+  id="salePrice"
+  type="number"
+  min="0"
+  step="0.01"
+  placeholder="เช่น 79 (ไม่ลดราคาให้เว้นว่าง)"
+>
+<small>กรอกราคาที่ต้องการขายจริง โดยต้องต่ำกว่าราคาปกติ</small>
 
         <label>รูปภาพสินค้า</label>
         <input id="image" type="file" accept="image/png,image/jpeg,image/webp">
@@ -699,6 +709,7 @@ async function saveImage(file){
   return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
 }
 
+
 document.getElementById("productForm").addEventListener("submit",async e=>{
   e.preventDefault();
 
@@ -720,10 +731,20 @@ document.getElementById("productForm").addEventListener("submit",async e=>{
       image_url=products.find(p=>p.id===id)?.image_url||null;
     }
 
+    const normalPrice=Number(document.getElementById("price").value);
+    const saleInput=document.getElementById("salePrice").value.trim();
+    const salePrice=saleInput===""?null:Number(saleInput);
+
+    if(salePrice!==null &&
+      (!Number.isFinite(salePrice) || salePrice<=0 || salePrice>=normalPrice)){
+      throw new Error("ราคาพิเศษต้องมากกว่า 0 และต่ำกว่าราคาปกติ");
+    }
+
     const payload={
       name:document.getElementById("name").value.trim(),
       category:document.getElementById("category").value.trim(),
-      price:Number(document.getElementById("price").value),
+      price:normalPrice,
+      sale_price:salePrice,
       description:document.getElementById("description").value.trim(),
       stock:Number(document.getElementById("stock").value),
       emoji:document.getElementById("emoji").value.trim()||"🐾",
@@ -742,7 +763,7 @@ document.getElementById("productForm").addEventListener("submit",async e=>{
 
     if(result.error)throw result.error;
 
-    msg.textContent="บันทึกสินค้าเรียบร้อยแล้ว 💙";
+    msg.textContent="บันทึกสินค้าเรียบร้อยแล้ว 💗";
     resetForm();
     await loadProducts();
 
@@ -762,6 +783,7 @@ function editProduct(id){
   document.getElementById("name").value=p.name||"";
   document.getElementById("category").value=p.category||"";
   document.getElementById("price").value=p.price;
+  document.getElementById("salePrice").value=p.sale_price??"";
   document.getElementById("description").value=p.description||"";
   document.getElementById("stock").value=p.stock;
   document.getElementById("emoji").value=p.emoji||"🐾";
