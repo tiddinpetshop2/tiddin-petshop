@@ -810,11 +810,25 @@ document.getElementById("productForm").addEventListener("submit",async e=>{
       }
     }
 
+
     msg.textContent="บันทึกสินค้าเรียบร้อยแล้ว 💗";
     resetForm();
     await loadProducts();
 
-}
+  }catch(error){
+    msg.textContent="บันทึกไม่สำเร็จ: "+error.message;
+
+  }finally{
+    button.disabled=false;
+  }
+});
+
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session)showLogin();
+});
+
+checkAdmin();
+
 
 db.auth.onAuthStateChange((_event,session)=>{
   if(!session)showLogin();
