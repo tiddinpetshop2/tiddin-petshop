@@ -270,6 +270,12 @@ ${order.fulfillment === "delivery" &&
 <button onclick="viewOrder('${order.id}')">
   ดูรายละเอียดสินค้า
 </button>
+${order.payment_slip_path
+  ? `<button onclick="viewPaymentSlip('${order.id}')">
+       📎 ดูสลิปการโอนเงิน
+     </button>`
+  : `<small style="color:#999;">ยังไม่มีสลิปแนบ</small>`
+}
 
 ${order.fulfillment === "delivery" && order.status !== "delivered"
   ? `<button onclick="markAsDelivered('${order.id}')">
@@ -290,7 +296,36 @@ ${order.fulfillment === "delivery" && order.status !== "delivered"
 </div>
 `).join("");
 }
+async function viewPaymentSlip(orderId){
 
+  const newTab = window.open("about:blank", "_blank");
+
+  const {data: order, error: orderError} = await db
+    .from("orders")
+    .select("payment_slip_path")
+    .eq("id", orderId)
+    .single();
+
+  if(orderError || !order.payment_slip_path){
+    if(newTab) newTab.close();
+    alert("ไม่พบข้อมูลสลิปการโอนเงิน");
+    return;
+  }
+
+  const {data, error} = await db.storage
+    .from("payment-slips")
+    .createSignedUrl(order.payment_slip_path, 60);
+
+  if(error){
+    if(newTab) newTab.close();
+    alert("เปิดสลิปไม่สำเร็จ: " + error.message);
+    return;
+  }
+
+  if(newTab){
+    newTab.location.href = data.signedUrl;
+  }
+}
 async function markAsDelivered(orderId){
   const confirmed = confirm("ยืนยันว่าออเดอร์นี้จัดส่งสำเร็จแล้วใช่ไหม?");
   if(!confirmed) return;
