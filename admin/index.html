@@ -341,132 +341,24 @@ async function syncLoyverseStock(){
   }
 }
 
-async function loadOrders(){
-  const list=document.getElementById("orderList");
-  list.textContent="กำลังโหลดออเดอร์...";
+async function markOrderShipped(orderId){
+  if(!confirm("ยืนยันว่าออเดอร์นี้ส่งสินค้าแล้วใช่ไหม?")) return;
 
-  const {data,error}=await db.from("orders")
-    .select("*")
-    .order("created_at",{ascending:false});
+  try{
+    const {error}=await db
+      .from("orders")
+      .update({status:"shipping"})
+      .eq("id",orderId);
 
-  if(error){
-    list.textContent="โหลดออเดอร์ไม่สำเร็จ: "+error.message;
-    return;
+    if(error) throw error;
+
+    alert("อัปเดตสถานะเป็นส่งแล้วเรียบร้อย 💗");
+    await loadOrders();
+
+  }catch(error){
+    alert("อัปเดตสถานะไม่สำเร็จ: "+error.message);
   }
-
-  if(!data||data.length===0){
-    list.textContent="ยังไม่มีคำสั่งซื้อ 🐾";
-    return;
-  }
-
-  list.innerHTML=data.map(order=>{
-    const paid=order.payment_status==="paid";
-    const cancelled=["cancelled","canceled"].includes(order.status);
-
-    return `
-      <div class="item">
-        <div class="item-info">
-
-          <strong>${safe(order.order_code||"ไม่มีเลขออเดอร์")}</strong>
-
-          <div>ลูกค้า: ${safe(order.customer_name)}</div>
-
-          <div>
-            📅 วันที่สั่งซื้อ:
-            ${new Date(order.created_at).toLocaleString("th-TH",{
-              dateStyle:"long",
-              timeStyle:"short"
-            })}
-          </div>
-
-          <div>โทร: ${safe(order.phone)}</div>
-          <div>LINE: ${safe(order.customer_line||"ไม่ได้ระบุ")}</div>
-          <div>ที่อยู่จัดส่ง: ${safe(order.address||"ไม่มีข้อมูล")}</div>
-
-          ${order.fulfillment==="delivery" &&
-            order.delivery_latitude!=null &&
-            order.delivery_longitude!=null
-            ? `<div>
-                📍 <a href="https://www.google.com/maps?q=${encodeURIComponent(order.delivery_latitude)},${encodeURIComponent(order.delivery_longitude)}" target="_blank" rel="noopener">
-                  เปิดตำแหน่งจัดส่งใน Google Maps
-                </a>
-              </div>`
-            : ""}
-
-          <div>ยอดรวม: ${Number(order.total).toLocaleString("th-TH")} บาท</div>
-
-          <small>
-            ${safe(order.fulfillment)} |
-            ${safe(order.status||"รอดำเนินการ")} |
-            ชำระเงิน: ${safe(order.payment_status||"รอตรวจสอบ")}
-          </small>
-
-          ${paid
-            ? `<div class="status-paid">
-                ✓ รับชำระแล้ว (${safe(order.payment_method||"ไม่ระบุ")})
-                ${order.loyverse_receipt_number
-                  ? `<br>🧾 ใบเสร็จ Loyverse: ${safe(order.loyverse_receipt_number)}`
-                  : ""}
-              </div>`
-            : `<div style="color:#c17b20;font-weight:bold;margin-top:8px;">
-                ⏳ รอการยืนยันชำระเงิน
-              </div>`}
-
-          <p>
-            <button onclick="viewOrder('${order.id}')">
-              ดูรายละเอียดสินค้า
-            </button>
-
-            ${order.payment_slip_path
-              ? `<button onclick="viewPaymentSlip('${order.id}')">
-                   📎 ดูสลิปการโอนเงิน
-                 </button>`
-              : `<small style="color:#999;">ยังไม่มีสลิปแนบ</small>`}
-
-
-            ${!paid&&!cancelled
-              ? `<button class="success" onclick="choosePaymentMethod('${order.id}')">
-                   ✓ ยืนยันรับชำระเงิน
-                 </button>`
-              : ""}
-${!paid&&!cancelled
-  ? `<button
-       style="background:#dc3545;color:white;margin-left:6px;"
-       onclick="cancelOrder('${order.id}')">
-       ✕ ยกเลิกออเดอร์
-     </button>`
-  : ""}
-
-          ${cancelled
-            ? `<div style="color:#dc3545;font-weight:bold;margin-top:8px;">
-                ❌ ยกเลิกออเดอร์แล้ว
-              </div>`
-            : paid
-              ? `<div class="status-paid">
-                  ✓ รับชำระแล้ว (${safe(order.payment_method||"ไม่ระบุ")})
-                  ${order.loyverse_receipt_number
-                    ? `<br>🧾 ใบเสร็จ Loyverse: ${safe(order.loyverse_receipt_number)}`
-                    : ""}
-                </div>`
-              : `<div style="color:#c17b20;font-weight:bold;margin-top:8px;">
-                  ⏳ รอการยืนยันชำระเงิน
-                </div>`}
-
-
-          </p>
-
-          ${order.loyverse_sync_status==="error"
-            ? `<small style="color:#d9534f;">
-                ปัญหาการเชื่อมต่อ Loyverse: ${safe(order.loyverse_sync_error||"ไม่ทราบสาเหตุ")}
-              </small>`
-            : ""}
-
-        </div>
-      </div>
-    `;
-  }).join("");
 }
-
 async function clearAllOrders(){
   const confirmed=confirm(
     "⚠️ ต้องการลบคำสั่งซื้อทั้งหมดใช่ไหม?\n\n"+
