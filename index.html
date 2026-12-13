@@ -75,10 +75,11 @@ footer{text-align:center;background:#dff2ff;padding:20px}
 <header>
   <div class="logo">🐾 TIDDIN PETSHOP</div>
   <nav>
-    <a href="#home">หน้าแรก</a>
-    <a href="#products">สินค้า</a>
-    <a href="#contact">ติดต่อ</a>
-  </nav>
+  <a href="#home">หน้าแรก</a>
+  <a href="#products">สินค้า</a>
+  <a href="#order-check">เช็กสถานะออเดอร์</a>
+  <a href="#contact">ติดต่อ</a>
+</nav>
 </header>
 
 <div class="hero" id="home">
@@ -86,6 +87,28 @@ footer{text-align:center;background:#dff2ff;padding:20px}
 </div>
 
 <main>
+  <section id="order-check" class="contact">
+  <h2>📦 ตรวจสอบสถานะคำสั่งซื้อ</h2>
+  <p>กรอกเลขออเดอร์และเบอร์โทรศัพท์เพื่อค้นหาคำสั่งซื้อ</p>
+
+  <input
+    type="text"
+    id="lookupOrderCode"
+    placeholder="เลขออเดอร์ เช่น TD261213XXXX"
+  >
+
+  <input
+    type="tel"
+    id="lookupPhone"
+    placeholder="เบอร์โทรศัพท์ที่ใช้สั่งซื้อ"
+  >
+
+  <button class="btn" onclick="lookupOrder()">
+    ตรวจสอบออเดอร์
+  </button>
+
+  <div id="orderLookupResult"></div>
+</section>
   <section id="products">
     <h2>🛍️ สินค้าของเรา</h2>
     <p id="message" style="text-align:center">กำลังโหลดสินค้า...</p>
@@ -447,7 +470,60 @@ function toggleAddress(){
     method==="delivery" ? "block" : "none";
 }
 
+async function lookupOrder(){
+  const orderCode = document.getElementById("lookupOrderCode").value.trim();
+  const phone = document.getElementById("lookupPhone").value.trim();
+  const resultBox = document.getElementById("orderLookupResult");
 
+  if(!orderCode || !phone){
+    resultBox.innerHTML = "<p>กรุณากรอกเลขออเดอร์และเบอร์โทรศัพท์ให้ครบค่ะ</p>";
+    return;
+  }
+
+  resultBox.textContent = "กำลังค้นหาออเดอร์...";
+
+  const {data,error} = await db.rpc("lookup_customer_order", {
+    p_order_code: orderCode,
+    p_phone: phone
+  });
+
+  if(error){
+    resultBox.textContent = "ค้นหาไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+    console.error(error);
+    return;
+  }
+
+  if(!data){
+    resultBox.textContent = "ไม่พบคำสั่งซื้อ กรุณาตรวจสอบเลขออเดอร์และเบอร์โทรศัพท์";
+    return;
+  }
+
+  const statusNames = {
+    pending_payment: "รอชำระเงิน",
+    pending: "รอดำเนินการ",
+    confirmed: "ยืนยันคำสั่งซื้อแล้ว",
+    preparing: "กำลังเตรียมสินค้า",
+    shipping: "กำลังจัดส่ง",
+    delivered: "จัดส่งสำเร็จแล้ว",
+    cancelled: "ยกเลิกคำสั่งซื้อ"
+  };
+
+  const paymentNames = {
+    unpaid: "ยังไม่ชำระเงิน",
+    paid: "ชำระเงินแล้ว"
+  };
+
+  resultBox.innerHTML = `
+    <div class="order-result">
+      <h3>📦 ผลการค้นหาออเดอร์</h3>
+      <p>เลขออเดอร์: <strong>${escapeHTML(data.order_code)}</strong></p>
+      <p>สถานะ: <strong>${escapeHTML(statusNames[data.status] || data.status || "-")}</strong></p>
+      <p>การชำระเงิน: ${escapeHTML(paymentNames[data.payment_status] || data.payment_status || "-")}</p>
+      <p>ยอดรวม: ${Number(data.total || 0).toLocaleString("th-TH")} บาท</p>
+      <p>วันที่สั่งซื้อ: ${data.created_at ? new Date(data.created_at).toLocaleString("th-TH") : "-"}</p>
+    </div>
+  `;
+}
 
 async function submitCheckout(){
   const name = document.getElementById("customerName").value.trim();
