@@ -418,6 +418,10 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let products = [];
 let cart = [];
+  
+let categories = [];
+let selectedCategoryId = null;
+
 
 async function loadProducts(){
   const message = document.getElementById("message");
