@@ -193,6 +193,7 @@ async function logout(){
   showLogin();
 }
 
+
 async function loadProducts(){
   const list=document.getElementById("productList");
   list.textContent="กำลังโหลดสินค้า...";
@@ -222,9 +223,13 @@ async function loadProducts(){
         <strong>${safe(p.name)}</strong>
         <div>${Number(p.price).toLocaleString("th-TH")} บาท</div>
         <small>สต็อก ${p.stock} | ${p.active?"เปิดขาย":"ปิดขาย"}</small>
+        <small>${p.is_recommended?"⭐ สินค้าแนะนำ":"สินค้าทั่วไป"}</small>
       </div>
       <div>
         <button onclick="editProduct('${p.id}')">แก้ไข</button>
+        <button onclick="toggleRecommended('${p.id}',${!p.is_recommended})">
+          ${p.is_recommended?"ยกเลิกสินค้าแนะนำ":"⭐ ตั้งเป็นสินค้าแนะนำ"}
+        </button>
         <button class="danger" onclick="toggleProduct('${p.id}',${!p.active})">
           ${p.active?"ปิดขาย":"เปิดขาย"}
         </button>
@@ -232,6 +237,22 @@ async function loadProducts(){
     </div>
   `).join("");
 }
+
+async function toggleRecommended(id, status){
+  const {error}=await db
+    .from("products")
+    .update({is_recommended:status})
+    .eq("id",id);
+
+  if(error){
+    alert("เปลี่ยนสถานะสินค้าแนะนำไม่สำเร็จ: "+error.message);
+    return;
+  }
+
+  alert(status?"เพิ่มสินค้าแนะนำแล้ว ⭐":"ยกเลิกสินค้าแนะนำแล้ว");
+  await loadProducts();
+}
+
 
 async function syncLoyverseStock(){
   const button=document.getElementById("syncLoyverseButton");
