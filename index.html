@@ -423,13 +423,27 @@ let categories = [];
 let selectedCategoryId = null;
 
 
+
 async function loadProducts(){
   const message = document.getElementById("message");
-  const list = document.getElementById("productList");
+
+  const {data: categoryData, error: categoryError} = await db
+    .from("categories")
+    .select("id,name,parent_id,sort_order")
+    .eq("active", true)
+    .order("sort_order", {ascending:true});
+
+  if(categoryError){
+    message.textContent = "โหลดหมวดหมู่ไม่สำเร็จ: " + categoryError.message;
+    return;
+  }
+
+  categories = categoryData || [];
+  renderCategoryMenu();
 
   const {data,error} = await db
     .from("products")
-    .select("id,name,category,description,price,stock,emoji,image_url")
+    .select("id,name,category,category_id,description,price,stock,emoji,image_url")
     .eq("active",true)
     .order("created_at",{ascending:false});
 
@@ -439,30 +453,144 @@ async function loadProducts(){
   }
 
   products = data || [];
+  selectedCategoryId = null;
+  renderProducts();
+}
 
-  if(products.length===0){
-    message.textContent = "🐾 ร้านกำลังเตรียมสินค้า รอติดตามเร็ว ๆ นี้";
+function renderCategoryMenu(){
+  const menu = document.getElementById("categoryMenu");
+
+  const mainCategories = categories.filter(c => !c.parent_id);
+
+  menu.innerHTML = mainCategories.map(c => {
+    const hasChildren = categories.some(x => x.parent_id === c.id);
+
+    return `
+      <button
+        class="${selectedCategoryId === c.id ? "active" : ""}"
+        onclick="selectMainCategory('${c.id}')">
+        ${escapeHTML(c.name)}${hasChildren ? " ▾" : ""}
+      </button>
+    `;
+  }).join("");
+}
+
+function selectMainCategory(id){
+  const children = categories.filter(c => c.parent_id === id);
+  const subMenu = document.getElementById("subcategoryMenu");
+
+  selectedCategoryId = id;
+  renderCategoryMenu();
+
+  if(children.length){
+    subMenu.style.display = "flex";
+    subMenu.innerHTML = `
+      <button onclick="selectCategory('${id}')">ทั้งหมดในหมวดนี้</button>
+      ${children.map(c => `
+        <button onclick="selectCategory('${c.id}')">
+          ${escapeHTML(c.name)}
+        </button>
+      `).join("")}
+    `;
+  }else{
+    subMenu.style.display = "none";
+    subMenu.innerHTML = "";
+  }
+
+  renderProducts();
+}
+
+function selectCategory(id){
+  selectedCategoryId = id;
+
+  const subMenu = document.getElementById("subcategoryMenu");
+  const category = categories.find(c => c.id === id);
+
+  if(category && category.parent_id){
+    const siblings = categories.filter(c => c.parent_id === category.parent_id);
+
+    subMenu.style.display = "flex";
+    subMenu.innerHTML = `
+      <button onclick="selectMainCategory('${category.parent_id}')">
+        ทั้งหมดในหมวดนี้
+      </button>
+      ${siblings.map(c => `
+        <button
+          class="${c.id === id ? "active" : ""}"
+          onclick="selectCategory('${c.id}')">
+          ${escapeHTML(c.name)}
+        </button>
+      `).join("")}
+    `;
+  }
+
+  renderProducts();
+}
+
+function showAllProducts(){
+  selectedCategoryId = null;
+
+  document.getElementById("subcategoryMenu").style.display = "none";
+  document.getElementById("subcategoryMenu").innerHTML = "";
+
+  renderCategoryMenu();
+  renderProducts();
+}
+
+function renderProducts(){
+  const message = document.getElementById("message");
+  const list = document.getElementById("productList");
+
+  let filteredProducts = products;
+
+  if(selectedCategoryId){
+    const selected = categories.find(c => c.id === selectedCategoryId);
+
+    if(selected && !selected.parent_id){
+      const childIds = categories
+        .filter(c => c.parent_id === selected.id)
+        .map(c => c.id);
+
+      filteredProducts = products.filter(p =>
+        p.category_id === selected.id ||
+        childIds.includes(p.category_id)
+      );
+    }else{
+      filteredProducts = products.filter(p =>
+        p.category_id === selectedCategoryId
+      );
+    }
+  }
+
+  if(filteredProducts.length === 0){
+    message.textContent = "🐾 ยังไม่มีสินค้าในหมวดหมู่นี้";
+    list.innerHTML = "";
     return;
   }
 
   message.textContent = "";
 
-  list.innerHTML = products.map(p => `
-    <div class="product">
-      ${p.image_url
-        ? `<img src="${p.image_url}" alt="${escapeHTML(p.name)}">`
-        : `<div class="emoji">${escapeHTML(p.emoji || "🐾")}</div>`}
-      <h3>${escapeHTML(p.name)}</h3>
-      <p>${escapeHTML(p.category || "")}</p>
-      <p>${escapeHTML(p.description || "")}</p>
-      <div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>
-      <p>${Number(p.stock)>0 ? "มีสินค้า" : "สินค้าหมด"}</p>
-      <button onclick="addCart('${p.id}')" ${Number(p.stock)<=0?"disabled":""}>
-        เพิ่มลงตะกร้า
-      </button>
-    </div>
-  `).join("");
+  list.innerHTML = filteredProducts.map(p => {
+    const category = categories.find(c => c.id === p.category_id);
+
+    return `
+      <div class="product">
+        ${p.image_url
+          ? `<img src="${p.image_url}" alt="${escapeHTML(p.name)}">`
+          : `<div class="emoji">${escapeHTML(p.emoji || "🐾")}</div>`}
+        <h3>${escapeHTML(p.name)}</h3>
+        <p>${escapeHTML(category?.name || p.category || "")}</p>
+        <p>${escapeHTML(p.description || "")}</p>
+        <div class="price">${Number(p.price).toLocaleString("th-TH")} บาท</div>
+        <p>${Number(p.stock)>0 ? "มีสินค้า" : "สินค้าหมด"}</p>
+        <button onclick="addCart('${p.id}')" ${Number(p.stock)<=0?"disabled":""}>
+          เพิ่มลงตะกร้า
+        </button>
+      </div>
+    `;
+  }).join("");
 }
+
 
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g,c=>({
