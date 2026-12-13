@@ -774,66 +774,46 @@ document.getElementById("productForm").addEventListener("submit",async e=>{
 
     if(image_url)payload.image_url=image_url;
 
+
     let result;
 
     if(id){
+      // แก้ไขสินค้าเดิม
       result=await db.from("products").update(payload).eq("id",id);
     }else{
-      result=await db.from("products").insert(payload);
+      // เพิ่มสินค้าใหม่ และรับ ID กลับมา
+      result=await db
+        .from("products")
+        .insert(payload)
+        .select("id")
+        .single();
     }
 
     if(result.error)throw result.error;
+
+    // สร้างสินค้าใน Loyverse เฉพาะสินค้าใหม่
+    if(!id){
+      const {data: loyverseData,error: loyverseError} =
+        await db.functions.invoke("loyverse-create-product",{
+          body:{
+            product_id:result.data.id
+          }
+        });
+
+      if(loyverseError || loyverseData?.success===false){
+        console.error("LOYVERSE ERROR:",loyverseError || loyverseData);
+
+        msg.textContent="บันทึกสินค้าในเว็บแล้ว แต่เชื่อม Loyverse ไม่สำเร็จ กรุณาตรวจสอบอีกครั้ง";
+        resetForm();
+        await loadProducts();
+        return;
+      }
+    }
 
     msg.textContent="บันทึกสินค้าเรียบร้อยแล้ว 💗";
     resetForm();
     await loadProducts();
 
-  }catch(error){
-    msg.textContent="บันทึกไม่สำเร็จ: "+error.message;
-
-  }finally{
-    button.disabled=false;
-  }
-});
-
-function editProduct(id){
-  const p=products.find(x=>x.id===id);
-  if(!p)return;
-
-  document.getElementById("productId").value=p.id;
-  document.getElementById("name").value=p.name||"";
-  document.getElementById("category").value=p.category||"";
-  document.getElementById("price").value=p.price;
-  document.getElementById("salePrice").value=p.sale_price??"";
-  document.getElementById("description").value=p.description||"";
-  document.getElementById("stock").value=p.stock;
-  document.getElementById("emoji").value=p.emoji||"🐾";
-  document.getElementById("image").value="";
-  document.getElementById("saveButton").textContent="บันทึกการแก้ไข";
-
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function resetForm(){
-  document.getElementById("productForm").reset();
-  document.getElementById("productId").value="";
-  document.getElementById("emoji").value="🐾";
-  document.getElementById("saveButton").textContent="บันทึกสินค้า";
-}
-
-async function toggleProduct(id,active){
-  if(!confirm(active?"เปิดขายสินค้านี้?":"ปิดการขายสินค้านี้?"))return;
-
-  const {error}=await db.from("products")
-    .update({active})
-    .eq("id",id);
-
-  if(error){
-    alert("แก้ไขไม่สำเร็จ: "+error.message);
-    return;
-  }
-
-  await loadProducts();
 }
 
 db.auth.onAuthStateChange((_event,session)=>{
