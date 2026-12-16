@@ -483,6 +483,7 @@ async function clearAllOrders(){
 }
 
   
+
 function choosePaymentMethod(orderId){
   const old=document.getElementById("paymentModal");
   if(old)old.remove();
@@ -491,16 +492,11 @@ function choosePaymentMethod(orderId){
     <div class="modal-bg" id="paymentModal">
       <div class="modal">
         <h2>💰 ยืนยันรับชำระเงิน</h2>
-        <p>เลือกวิธีชำระเงินของออเดอร์นี้</p>
-
-        <button class="success" style="width:100%;padding:14px"
-          onclick="confirmPayment('${orderId}','เงินสด')">
-          💵 เงินสด
-        </button>
+        <p>ยืนยันว่าได้รับเงินโอนจากออเดอร์นี้แล้วใช่ไหม?</p>
 
         <button style="width:100%;padding:14px"
           onclick="confirmPayment('${orderId}','โอนเงิน')">
-          📱 โอนเงิน
+          📱 ยืนยันรับเงินโอน
         </button>
 
         <button class="secondary" style="width:100%"
@@ -513,6 +509,7 @@ function choosePaymentMethod(orderId){
     </div>
   `);
 }
+
 
 async function confirmPayment(orderId,paymentMethod){
   const message=document.getElementById("paymentMessage");
