@@ -14,22 +14,7 @@
 <title>TIDDIN PETSHOP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  .free-shipping-banner {
-  display: block !important;
-  width: calc(100% - 40px) !important;
-  max-width: 900px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  text-align: center !important;
-  box-sizing: border-box !important;
-}
 
-.free-shipping-banner strong,
-.free-shipping-banner p {
-  display: block !important;
-  width: 100% !important;
-  text-align: center !important;
-}
 <style>
 *{box-sizing:border-box}
 body{body{
@@ -426,15 +411,16 @@ button {
   font-size: 15px;
   font-weight: bold;
 }
- /* ===== ป้ายโปรโมชันส่งฟรี ===== */
+
 /* ===== ป้ายโปรโมชันส่งฟรี ===== */
 .free-shipping-banner {
-  width: calc(100% - 40px);
-  max-width: 900px;
-  box-sizing: border-box;
-  margin: 28px auto;
-  padding: 28px 20px;
-  text-align: center;
+  display: block !important;
+  width: calc(100% - 40px) !important;
+  max-width: 900px !important;
+  box-sizing: border-box !important;
+  margin: 28px auto !important;
+  padding: 30px 20px;
+  text-align: center !important;
   background: linear-gradient(135deg, #fff0f6, #e9faff);
   border: 2px solid #f3c5dc;
   border-radius: 25px;
@@ -444,6 +430,7 @@ button {
 
 .free-shipping-banner strong {
   display: block;
+  width: 100%;
   text-align: center;
   font-size: 34px;
   margin-bottom: 10px;
@@ -451,6 +438,8 @@ button {
 }
 
 .free-shipping-banner p {
+  display: block;
+  width: 100%;
   text-align: center;
   margin: 0;
   font-size: 19px;
@@ -459,8 +448,8 @@ button {
 
 @media (max-width: 600px) {
   .free-shipping-banner {
-    width: calc(100% - 24px);
-    margin: 20px auto;
+    width: calc(100% - 24px) !important;
+    margin: 20px auto !important;
     padding: 24px 12px;
   }
 
@@ -473,34 +462,6 @@ button {
   }
 }
 
-.free-shipping-banner strong {
-  display: block;
-  font-size: 25px;
-  margin-bottom: 6px;
-  color: #d47fa5;
-}
-
-.free-shipping-banner p {
-  margin: 0;
-  font-size: 16px;
-  color: #718c98;
-}
-
-@media (max-width: 600px) {
-  .free-shipping-banner {
-    margin: 16px 10px;
-    padding: 17px 10px;
-  }
-
-  .free-shipping-banner strong {
-    font-size: 21px;
-  }
-
-  .free-shipping-banner p {
-    font-size: 14px;
-  }
-}      
-       
 /* ===== ข้อความโปรส่งฟรีในตะกร้า ===== */
 .cart-free-shipping {
   margin: 15px 0;
