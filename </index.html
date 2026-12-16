@@ -409,7 +409,59 @@ button {
   font-size: 15px;
   font-weight: bold;
 }
-     
+ /* ===== ป้ายโปรโมชันส่งฟรี ===== */
+.free-shipping-banner {
+  margin: 20px 16px;
+  padding: 20px 14px;
+  text-align: center;
+  background: linear-gradient(135deg, #fff0f6, #e9faff);
+  border: 2px solid #f3c5dc;
+  border-radius: 22px;
+  color: #bd7895;
+  box-shadow: 0 6px 18px rgba(220, 150, 190, 0.15);
+}
+
+.free-shipping-banner strong {
+  display: block;
+  font-size: 25px;
+  margin-bottom: 6px;
+  color: #d47fa5;
+}
+
+.free-shipping-banner p {
+  margin: 0;
+  font-size: 16px;
+  color: #718c98;
+}
+
+@media (max-width: 600px) {
+  .free-shipping-banner {
+    margin: 16px 10px;
+    padding: 17px 10px;
+  }
+
+  .free-shipping-banner strong {
+    font-size: 21px;
+  }
+
+  .free-shipping-banner p {
+    font-size: 14px;
+  }
+}      
+       
+/* ===== ข้อความโปรส่งฟรีในตะกร้า ===== */
+.cart-free-shipping {
+  margin: 15px 0;
+  padding: 13px 12px;
+  text-align: center;
+  background: linear-gradient(135deg, #fff0f6, #e9faff);
+  border: 2px dashed #eab5d0;
+  border-radius: 16px;
+  color: #bd7895;
+  font-size: 16px;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(220, 150, 190, 0.12);
+}     
 </style>
   <link rel="stylesheet"
   href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -462,7 +514,10 @@ button {
 
   <img src="banner.png" alt="TIDDIN PETSHOP">
 </div>
-
+<div class="free-shipping-banner">
+  <strong>🚚 ช้อปครบ 300 บาท ส่งฟรี!</strong>
+  <p>เฉพาะออเดอร์จัดส่ง เมื่อมียอดสินค้าตั้งแต่ 300 บาทขึ้นไป 🐾</p>
+</div>
 <section id="recommended" class="recommended-section">
   <h2>⭐ สินค้าแนะนำ</h2>
   <p>สินค้าที่เราอยากแนะนำให้คุณ 🐾</p>
@@ -536,8 +591,13 @@ button {
 <div id="cartPanel" onclick="if(event.target===this)closeCart()">
   <div class="panel">
     <h2>🛒 ตะกร้าสินค้า</h2>
-    <div id="cartItems"></div>
-    <h3 id="total">รวม 0 บาท</h3>
+ <div id="cartItems"></div>
+
+<div id="freeShippingMessage" class="cart-free-shipping">
+  🚚 ซื้อครบ 300 บาท ส่งฟรี!
+</div>
+
+<h3 id="total">รวม 0 บาท</h3>
     <button onclick="closeCart()">เลือกสินค้าต่อ</button>
     <button onclick="startCheckout()" id="checkoutBtn">
       ไปชำระเงิน
@@ -1073,7 +1133,22 @@ function updateCart(){
   const subtotal = cart.reduce((sum,x)=>sum+x.price*x.quantity,0);
 
   const method = document.getElementById("fulfillment")?.value || "delivery";
+const freeShippingMessage = document.getElementById("freeShippingMessage");
 
+if (freeShippingMessage) {
+  if (method === "pickup") {
+    freeShippingMessage.textContent = "📍 เลือกรับสินค้าเอง ไม่เสียค่าจัดส่งค่ะ";
+  } else if (subtotal >= 300) {
+    freeShippingMessage.textContent = "🎉 ยอดสินค้าครบ 300 บาทแล้ว รับสิทธิ์ส่งฟรี!";
+  } else if (subtotal > 0) {
+    const remaining = 300 - subtotal;
+    freeShippingMessage.textContent =
+      `🐾 ซื้อเพิ่มอีก ${remaining.toLocaleString("th-TH")} บาท เพื่อรับสิทธิ์ส่งฟรี!`;
+  } else {
+    freeShippingMessage.textContent = "🚚 ช้อปครบ 300 บาท ส่งฟรี!";
+  }
+}
+  
   const shipping = (method === "delivery" && subtotal > 0 && subtotal < 300) ? 25 : 0;
 
   const total = subtotal + shipping;
