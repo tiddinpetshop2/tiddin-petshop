@@ -170,6 +170,86 @@ function safe(value){
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[c]);
 }
+ 
+async function loadOrders(){
+  const orderList = document.getElementById("orderList");
+  orderList.innerHTML = "กำลังโหลดออเดอร์...";
+
+  try{
+    const {data:orders,error} = await db
+      .from("orders")
+      .select("*")
+      .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    if(!orders || orders.length === 0){
+      orderList.innerHTML = "<p>ยังไม่มีคำสั่งซื้อ</p>";
+      return;
+    }
+
+    orderList.innerHTML = orders.map(order => {
+      const paid = order.payment_status === "paid";
+      const cancelled = ["cancelled","canceled"].includes(order.status);
+      const shipped = ["shipping","delivered"].includes(order.status);
+
+      let statusText = "รอดำเนินการ";
+
+      if(order.status === "preparing") statusText = "กำลังเตรียมสินค้า";
+      if(order.status === "shipping") statusText = "ส่งแล้ว";
+      if(order.status === "delivered") statusText = "จัดส่งสำเร็จ";
+      if(cancelled) statusText = "ยกเลิกแล้ว";
+
+      return `
+        <div style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0;">
+          <h3>ออเดอร์ ${safe(order.order_code || order.id)}</h3>
+
+          <p><b>ลูกค้า:</b> ${safe(order.customer_name)}</p>
+          <p><b>เบอร์โทร:</b> ${safe(order.phone)}</p>
+          <p><b>LINE:</b> ${safe(order.customer_line || "-")}</p>
+          <p><b>ยอดรวม:</b> ${Number(order.total || 0).toLocaleString("th-TH")} บาท</p>
+          <p><b>การจัดส่ง:</b> ${safe(order.fulfillment || "-")}</p>
+          <p><b>สถานะ:</b> ${statusText}</p>
+          <p><b>การชำระเงิน:</b> ${paid ? "ชำระเงินแล้ว" : "รอตรวจสอบ"}</p>
+
+          <button onclick="viewOrder('${order.id}')">
+            📦 ดูรายละเอียดสินค้า
+          </button>
+
+          ${!paid && !cancelled ? `
+            <button onclick="viewPaymentSlip('${order.id}')">
+              🧾 ตรวจสอบสลิป
+            </button>
+            <button onclick="choosePaymentMethod('${order.id}')">
+              💳 ยืนยันการชำระเงิน
+            </button>
+          ` : ""}
+
+          ${paid && !shipped && !cancelled ? `
+            <button
+              onclick="markOrderShipped('${order.id}')"
+              style="background:#198754;color:white;">
+              🚚 ส่งแล้ว
+            </button>
+          ` : ""}
+
+          ${!paid && !cancelled ? `
+            <button
+              onclick="cancelOrder('${order.id}')"
+              style="background:#dc3545;color:white;">
+              ยกเลิกออเดอร์
+            </button>
+          ` : ""}
+        </div>
+      `;
+    }).join("");
+
+  }catch(error){
+    orderList.innerHTML =
+      "โหลดออเดอร์ไม่สำเร็จ: " + safe(error.message);
+  }
+}
+ 
 
 async function checkAdmin(){
   const {data:{session}}=await db.auth.getSession();
