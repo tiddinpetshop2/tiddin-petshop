@@ -602,10 +602,7 @@ button {
 </div>
 </div>
 
-<label style="display:block; padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:15px;">
-  <input type="radio" name="paymentMethod" value="cash" onchange="togglePaymentQR()">
-  💵 เงินสด
-</label>
+
 
 <button onclick="backToCart()">กลับไปตะกร้า</button>
 <button onclick="submitCheckout()">ยืนยันข้อมูล</button>
@@ -1343,7 +1340,7 @@ function showReceipt(data, customer, phone, method, address, note, items){
     <p><b>ชื่อลูกค้า:</b> ${escapeHTML(customer)}</p>
     <p><b>เบอร์โทร:</b> ${escapeHTML(phone)}</p>
     <p><b>วิธีรับสินค้า:</b> ${method === "delivery" ? "จัดส่ง" : "รับสินค้าเอง"}</p>
-    <p><b>วิธีชำระเงิน:</b> ${document.querySelector('input[name="paymentMethod"]:checked')?.value === "scan" ? "สแกน QR PromptPay" : "เงินสด"}</p>
+   <p><b>วิธีชำระเงิน:</b> สแกน QR PromptPay</p>
 
     ${method === "delivery" ? `<p><b>ที่อยู่:</b> ${escapeHTML(address)}</p>` : ""}
     ${note ? `<p><b>หมายเหตุ:</b> ${escapeHTML(note)}</p>` : ""}
