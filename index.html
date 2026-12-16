@@ -410,15 +410,50 @@ button {
   font-weight: bold;
 }
  /* ===== ป้ายโปรโมชันส่งฟรี ===== */
+/* ===== ป้ายโปรโมชันส่งฟรี ===== */
 .free-shipping-banner {
-  margin: 20px 16px;
-  padding: 20px 14px;
+  width: calc(100% - 40px);
+  max-width: 900px;
+  box-sizing: border-box;
+  margin: 28px auto;
+  padding: 28px 20px;
   text-align: center;
   background: linear-gradient(135deg, #fff0f6, #e9faff);
   border: 2px solid #f3c5dc;
-  border-radius: 22px;
+  border-radius: 25px;
   color: #bd7895;
   box-shadow: 0 6px 18px rgba(220, 150, 190, 0.15);
+}
+
+.free-shipping-banner strong {
+  display: block;
+  text-align: center;
+  font-size: 34px;
+  margin-bottom: 10px;
+  color: #d47fa5;
+}
+
+.free-shipping-banner p {
+  text-align: center;
+  margin: 0;
+  font-size: 19px;
+  color: #718c98;
+}
+
+@media (max-width: 600px) {
+  .free-shipping-banner {
+    width: calc(100% - 24px);
+    margin: 20px auto;
+    padding: 24px 12px;
+  }
+
+  .free-shipping-banner strong {
+    font-size: 27px;
+  }
+
+  .free-shipping-banner p {
+    font-size: 16px;
+  }
 }
 
 .free-shipping-banner strong {
