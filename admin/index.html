@@ -25,6 +25,25 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .item img{width:75px;height:75px;object-fit:cover;border-radius:10px}
 .item-info{flex:1;min-width:0}
 #dashboard{display:none}
+  .admin-tabs{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-bottom:18px;
+}
+.admin-tabs button{
+  margin:0;
+  padding:13px 6px;
+  font-weight:bold;
+}
+.admin-tabs button.active{
+  background:#e58bb5;
+}
+.admin-page{display:none}
+.admin-page.active{display:block}
+@media(max-width:550px){
+  .admin-tabs button{font-size:12px;padding:11px 4px}
+}
 #message{white-space:pre-wrap;color:#d9534f}
 small{color:#718096}
 .modal-bg{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px}
@@ -53,7 +72,13 @@ small{color:#718096}
   </section>
 
   <section id="dashboard">
+    <div class="admin-tabs">
+  <button id="tabOrders" onclick="showAdminTab('orders')">📦 รายการออเดอร์</button>
+  <button id="tabProducts" onclick="showAdminTab('products')">🛍️ รายการสินค้า</button>
+  <button id="tabAdd" onclick="showAdminTab('add')">➕ เพิ่มสินค้า</button>
+</div>
 
+    <div class="admin-page" id="addPage">
     <div class="card">
       <h2>📦 เพิ่มสินค้าใหม่</h2>
       <form id="productForm">
@@ -129,13 +154,18 @@ small{color:#718096}
         <p id="formMessage"></p>
       </form>
     </div>
+      </div>
 
+    <div class="admin-page" id="productsPage">
     <div class="card">
       <h2>🛍️ จัดการสินค้า</h2>
       <button onclick="loadProducts()">รีเฟรชรายการ</button>
       <div id="productList">กำลังโหลดสินค้า...</div>
+      <div class="admin-page active" id="ordersPage">
     </div>
+      </div>
 
+    <div class="admin-page active" id="ordersPage">
     <div class="card">
      <h2>📦 รายการคำสั่งซื้อ</h2>
 <button onclick="loadOrders()">รีเฟรชออเดอร์</button>
@@ -152,6 +182,7 @@ small{color:#718096}
       <p id="syncLoyverseMessage"></p>
       <div id="orderList">กำลังโหลดออเดอร์...</div>
     </div>
+      </div>
 
   </section>
 
@@ -295,14 +326,31 @@ function showLogin(){
   document.getElementById("logout").style.display="none";
 }
 
+  function showAdminTab(tab){
+  const pages = {
+    orders: "ordersPage",
+    products: "productsPage",
+    add: "addPage"
+  };
+
+  Object.keys(pages).forEach(key => {
+    document.getElementById(pages[key]).classList.toggle("active", key === tab);
+  });
+
+  document.getElementById("tabOrders").classList.toggle("active", tab === "orders");
+  document.getElementById("tabProducts").classList.toggle("active", tab === "products");
+  document.getElementById("tabAdd").classList.toggle("active", tab === "add");
+}
 function showDashboard(){
   document.getElementById("loginBox").style.display="none";
   document.getElementById("dashboard").style.display="block";
   document.getElementById("logout").style.display="inline-block";
+
+  showAdminTab("orders");
+
   loadProducts();
   loadOrders();
 }
-
 async function login(){
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
