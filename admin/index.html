@@ -416,6 +416,41 @@ async function loadProducts(){
   `).join("");
 }
 
+
+function resetForm(){
+  document.getElementById("productForm").reset();
+  document.getElementById("productId").value = "";
+  document.getElementById("emoji").value = "🐾";
+  document.getElementById("saveButton").textContent = "บันทึกสินค้า";
+  document.getElementById("formMessage").textContent = "";
+}
+
+  
+function editProduct(id){
+  const p = products.find(item => item.id === id);
+
+  if(!p){
+    alert("ไม่พบสินค้าที่ต้องการแก้ไข");
+    return;
+  }
+
+  document.getElementById("productId").value = p.id;
+  document.getElementById("name").value = p.name || "";
+  document.getElementById("category").value = p.category || "";
+  document.getElementById("price").value = p.price || 0;
+  document.getElementById("salePrice").value = p.sale_price ?? "";
+  document.getElementById("description").value = p.description || "";
+  document.getElementById("stock").value = p.stock ?? 0;
+  document.getElementById("emoji").value = p.emoji || "🐾";
+  document.getElementById("image").value = "";
+
+  document.getElementById("saveButton").textContent = "บันทึกการแก้ไข";
+  document.getElementById("formMessage").textContent = "กำลังแก้ไข: " + p.name;
+
+  showAdminTab("add");
+}
+  
+  
 async function toggleRecommended(id, status){
   const {error}=await db
     .from("products")
