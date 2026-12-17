@@ -208,7 +208,21 @@ async function loadOrders(){
           <p><b>เบอร์โทร:</b> ${safe(order.phone)}</p>
           <p><b>LINE:</b> ${safe(order.customer_line || "-")}</p>
           <p><b>ยอดรวม:</b> ${Number(order.total || 0).toLocaleString("th-TH")} บาท</p>
-          <p><b>การจัดส่ง:</b> ${safe(order.fulfillment || "-")}</p>
+         <p><b>การจัดส่ง:</b> ${safe(order.fulfillment || "-")}</p>
+
+${order.fulfillment === "delivery" ? `
+  <p><b>ที่อยู่จัดส่ง:</b> ${safe(order.address || "-")}</p>
+  <p><b>หมายเหตุ:</b> ${safe(order.note || "-")}</p>
+
+  ${order.delivery_latitude != null && order.delivery_longitude != null ? `
+    <p>
+      <a href="https://www.google.com/maps?q=${order.delivery_latitude},${order.delivery_longitude}"
+         target="_blank" rel="noopener">
+        📍 เปิดตำแหน่งลูกค้าใน Google Maps
+      </a>
+    </p>
+  ` : `<p>📍 ออเดอร์นี้ไม่มีพิกัด GPS</p>`}
+` : ""}
           <p><b>สถานะ:</b> ${statusText}</p>
           <p><b>การชำระเงิน:</b> ${paid ? "ชำระเงินแล้ว" : "รอตรวจสอบ"}</p>
 
