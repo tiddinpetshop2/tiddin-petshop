@@ -873,7 +873,10 @@ async function loadProducts(){
 function renderCategoryMenu(){
   const menu = document.getElementById("categoryMenu");
 
-  const mainCategories = categories.filter(c => !c.parent_id);
+  // แสดงเฉพาะ 3 หมวดหลักตามโครงสร้างร้าน
+  const mainCategories = categories.filter(c =>
+    !c.parent_id && ["แมว", "หมา", "อื่นๆ"].includes(c.name)
+  );
 
   menu.innerHTML = mainCategories.map(c => {
     const hasChildren = categories.some(x => x.parent_id === c.id);
@@ -890,16 +893,23 @@ function renderCategoryMenu(){
 
 function selectMainCategory(id){
   const children = categories.filter(c => c.parent_id === id);
+  const legacyOtherRootId = "36663394-787b-48f8-a5a4-40fc157b0901";
+  const legacyOtherRoot = id === categories.find(c => c.name === "อื่นๆ" && !c.parent_id)?.id
+    ? categories.find(c => c.id === legacyOtherRootId)
+    : null;
+  const subcategoryOptions = legacyOtherRoot
+    ? [legacyOtherRoot, ...children]
+    : children;
   const subMenu = document.getElementById("subcategoryMenu");
 
   selectedCategoryId = id;
   renderCategoryMenu();
 
-  if(children.length){
+  if(children.length || legacyOtherRoot){
     subMenu.style.display = "flex";
     subMenu.innerHTML = `
       <button onclick="selectCategory('${id}')">ทั้งหมดในหมวดนี้</button>
-      ${children.map(c => `
+      ${subcategoryOptions.map(c => `
         <button onclick="selectCategory('${c.id}')">
           ${escapeHTML(c.name)}
         </button>
@@ -1010,9 +1020,20 @@ function renderProducts(){
         .filter(c => c.parent_id === selected.id)
         .map(c => c.id);
 
+      // รวมหมวดเก่ากระต่าย/สัตว์ตัวจิ๋วไว้ใต้ "อื่นๆ" ชั่วคราว
+      const legacyOtherRootId = "36663394-787b-48f8-a5a4-40fc157b0901";
+      const isOtherRoot = selected.name === "อื่นๆ";
+      const legacyChildIds = isOtherRoot
+        ? categories.filter(c => c.parent_id === legacyOtherRootId).map(c => c.id)
+        : [];
+
       filteredProducts = filteredProducts.filter(p =>
         p.category_id === selected.id ||
-        childIds.includes(p.category_id)
+        childIds.includes(p.category_id) ||
+        (isOtherRoot && (
+          p.category_id === legacyOtherRootId ||
+          legacyChildIds.includes(p.category_id)
+        ))
       );
     }else{
       filteredProducts = filteredProducts.filter(p =>
