@@ -501,48 +501,7 @@ color: #800020;
   margin-right: 0 !important;
 }
 
-/* ===== บริการส่งสินค้าโซนใกล้ร้าน ===== */
-.local-delivery {
-  max-width: 1000px;
-  margin: 28px auto;
-  padding: 26px 22px;
-  border: 2px solid #f4c5d8;
-  border-radius: 22px;
-  background: linear-gradient(135deg, #fff8fb, #f7f1ff);
-  box-shadow: 0 5px 18px rgba(210, 150, 185, .13);
-  text-align: center;
-}
-.local-delivery h2 { color: #b85d8b; margin: 0 0 10px; }
-.local-delivery p { line-height: 1.8; margin: 8px 0; }
-.local-delivery .delivery-area {
-  display: inline-block;
-  margin: 10px auto;
-  padding: 9px 18px;
-  border-radius: 15px;
-  background: #fff;
-  color: #985078;
-  font-weight: 700;
-}
-.local-delivery .delivery-terms {
-  margin: 14px auto;
-  padding: 12px;
-  max-width: 520px;
-  border-radius: 15px;
-  background: #fff;
-  color: #80596d;
-}
-.local-delivery .delivery-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-.local-delivery .delivery-actions a { margin: 0; }
-@media (max-width: 600px) {
-  .local-delivery { margin: 20px 12px; padding: 22px 15px; }
-}
-       
+
 </style>
   <link rel="stylesheet"
   href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -572,7 +531,6 @@ color: #800020;
   <a href="#home">หน้าแรก</a>
   <a href="#products">สินค้า</a>
   <a href="#order-check">เช็กสถานะออเดอร์</a>
-  <a href="#local-delivery">บริการส่งใกล้ร้าน</a>
   <a href="#contact">ติดต่อ</a>
 </nav>
 
@@ -600,24 +558,14 @@ color: #800020;
   <strong>🚚 ช้อปครบ 300 บาท ส่งฟรี!</strong>
   <p>เฉพาะออเดอร์จัดส่ง เมื่อมียอดสินค้าตั้งแต่ 300 บาทขึ้นไป 🐾</p>
 </div>
-<section id="local-delivery" class="local-delivery">
-  <h2>🐾 บริการส่งโซนใกล้ร้าน!</h2>
-  <p><strong>ติดดินเพ็ทช็อป @ซอยวัชระ</strong></p>
-  <p>🛵 ไม่สะดวกออกมาหน้าร้าน ทักสั่งได้เลยครับ<br>
-    ทางร้านมีบริการวิ่งส่งถึงหน้าบ้าน/หน้าหอพัก เฉพาะโซนใกล้เคียง</p>
-  <div class="delivery-area">📍 พื้นที่จัดส่ง: ซอยวัชระ และซอยใกล้เคียง</div>
-  <p>หากอยู่นอกโซน สามารถเรียกไรเดอร์มารับสินค้าที่ร้านแทนได้ค่ะ</p>
-  <p>ทักแชตสั่งสินค้าหรือส่งหมุดตำแหน่งให้ทางร้านช่วยเช็กพื้นที่ก่อนได้เลยนะคะ 🐶🐱</p>
-  <div class="delivery-terms">
-    <strong>💰 เงื่อนไขการจัดส่ง</strong><br>
-    ซื้อครบ 300 บาท ส่งฟรี!<br>
-    ยอดไม่ถึง 300 บาท ค่าจัดส่งเหมา 25 บาท
-  </div>
-  <div class="delivery-actions">
-    <a class="btn" href="https://lin.ee/QTLqkbu" target="_blank" rel="noopener">ทัก LINE สั่งสินค้า</a>
-    <a class="btn" href="https://maps.app.goo.gl/qWuN1M6UjJ7md1sg7" target="_blank" rel="noopener">📍 ดูแผนที่ร้าน</a>
-  </div>
-</section>
+<p>
+🐾 บริการส่งโซนใกล้ร้าน! (ติดดินเพ็ทช็อป @ซอยวัชระ)<br>
+🛵 ไม่สะดวกออกมาหน้าร้าน ทักสั่งได้เลยครับ ทางร้านมีบริการวิ่งส่งถึงหน้าบ้าน/หน้าหอพัก เฉพาะโซนใกล้เคียง<br>
+📍 พื้นที่จัดส่ง: ซอยวัชระ และซอยใกล้เคียง<br>
+(หากอยู่นอกโซน สามารถเรียกไรเดอร์มารับที่ร้านแทนได้ค่ะ)<br>
+ทักแชตสั่งสินค้าหรือปักหมุดเช็กพื้นที่ก่อนได้เลยนะคะ 🐶🐱<br>
+💰 เงื่อนไขการจัดส่ง: ซื้อครบ 300 บาท ส่งฟรี! (หรือค่าส่งเหมา 25 บาท)
+</p>
 
 <section id="recommended" class="recommended-section">
   <h2>⭐ สินค้าแนะนำ</h2>
